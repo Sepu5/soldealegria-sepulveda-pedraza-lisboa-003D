@@ -39,10 +39,6 @@ La base de datos será implementada en **Supabase**, utilizando PostgreSQL como 
 ```mermaid
 erDiagram
 
-    %% =========================
-    %% CLIENTE-SERVICE
-    %% =========================
-
     CLIENTE {
         bigint id_cliente PK
         varchar nombre_completo
@@ -52,10 +48,6 @@ erDiagram
         varchar comuna
         boolean activo
     }
-
-    %% =========================
-    %% CATALOGO-SERVICE
-    %% =========================
 
     PRODUCTO {
         bigint id_producto PK
@@ -82,6 +74,20 @@ erDiagram
         boolean activa
     }
 
+    MINUTA_PRODUCTO {
+        bigint id_minuta_producto PK
+        bigint id_minuta FK
+        bigint id_producto FK
+        int cantidad
+    }
+
+    MINUTA_INSUMO {
+        bigint id_minuta_insumo PK
+        bigint id_minuta FK
+        bigint id_insumo FK
+        decimal cantidad
+    }
+
     TEMATICA {
         bigint id_tematica PK
         varchar nombre
@@ -100,13 +106,6 @@ erDiagram
         boolean activo
     }
 
-    MINUTA ||--o{ PACK_SERVICIO : incluye
-    TEMATICA ||--o{ PACK_SERVICIO : pertenece
-
-    %% =========================
-    %% EVENTO-SERVICE
-    %% =========================
-
     EVENTO {
         bigint id_evento PK
         bigint id_cliente FK
@@ -121,13 +120,6 @@ erDiagram
         varchar restricciones_alimentarias
         varchar estado_evento
     }
-
-    CLIENTE ||--o{ EVENTO : solicita
-    PACK_SERVICIO ||--o{ EVENTO : seleccionado
-
-    %% =========================
-    %% COTIZACION-SERVICE
-    %% =========================
 
     COTIZACION {
         bigint id_cotizacion PK
@@ -152,14 +144,6 @@ erDiagram
         int subtotal
     }
 
-    EVENTO ||--o{ COTIZACION : genera
-    CLIENTE ||--o{ COTIZACION : recibe
-    COTIZACION ||--o{ DETALLE_COTIZACION : contiene
-
-    %% =========================
-    %% PERSONAL-SERVICE
-    %% =========================
-
     PERSONAL {
         bigint id_personal PK
         varchar nombre_completo
@@ -179,66 +163,24 @@ erDiagram
         varchar estado_asignacion
     }
 
+    MINUTA ||--o{ MINUTA_PRODUCTO : incluye
+    PRODUCTO ||--o{ MINUTA_PRODUCTO : pertenece
+
+    MINUTA ||--o{ MINUTA_INSUMO : requiere
+    INSUMO ||--o{ MINUTA_INSUMO : utilizado
+
+    MINUTA ||--o{ PACK_SERVICIO : forma_parte
+    TEMATICA ||--o{ PACK_SERVICIO : personaliza
+
+    CLIENTE ||--o{ EVENTO : solicita
+    PACK_SERVICIO ||--o{ EVENTO : seleccionado
+
+    EVENTO ||--o{ COTIZACION : genera
+    CLIENTE ||--o{ COTIZACION : recibe
+    COTIZACION ||--o{ DETALLE_COTIZACION : contiene
+
     EVENTO ||--o{ ASIGNACION_PERSONAL : requiere
     PERSONAL ||--o{ ASIGNACION_PERSONAL : asignado
-
-    %% =========================
-    %% FUTUROS MICROSERVICIOS
-    %% =========================
-
-    USUARIO {
-        bigint id_usuario PK
-        bigint id_cliente FK
-        bigint id_personal FK
-        varchar email
-        varchar password_hash
-        varchar rol
-        boolean activo
-    }
-
-    NOTIFICACION {
-        bigint id_notificacion PK
-        bigint id_cliente FK
-        bigint id_evento FK
-        varchar canal
-        varchar destinatario
-        varchar mensaje
-        varchar estado_envio
-    }
-
-    DOCUMENTO_PDF {
-        bigint id_documento PK
-        bigint id_evento FK
-        bigint id_cotizacion FK
-        varchar tipo_documento
-        varchar url_archivo
-    }
-
-    INVENTARIO {
-        bigint id_inventario PK
-        bigint id_insumo FK
-        varchar nombre_insumo
-        decimal stock_actual
-        decimal stock_minimo
-    }
-
-    AGENDA {
-        bigint id_agenda PK
-        bigint id_evento FK
-        date fecha
-        time hora_inicio
-        time hora_fin
-        varchar estado
-    }
-
-    CLIENTE ||--o| USUARIO : accede
-    PERSONAL ||--o| USUARIO : accede
-    CLIENTE ||--o{ NOTIFICACION : recibe
-    EVENTO ||--o{ NOTIFICACION : genera
-    EVENTO ||--o{ DOCUMENTO_PDF : genera
-    COTIZACION ||--o{ DOCUMENTO_PDF : respalda
-    INSUMO ||--o| INVENTARIO : controla
-    EVENTO ||--|| AGENDA : agenda
 ```
 
 ---
