@@ -187,7 +187,7 @@ erDiagram
 
 ## Consideraciones para Supabase
 
-El proyecto utilizará **Supabase/PostgreSQL** como base de datos. Para mantener separación lógica entre microservicios, se recomienda utilizar esquemas independientes dentro de Supabase.
+El proyecto utilizará **Supabase/PostgreSQL** como base de datos. Para mantener separación lógica entre microservicios, se utilizará esquemas independientes dentro de Supabase.
 
 Ejemplo de schemas:
 
@@ -210,7 +210,7 @@ Cada microservicio debe conectarse únicamente a las tablas correspondientes a s
 
 ## Justificación del modelo
 
-El modelo relacional fue simplificado para facilitar su implementación, defensa técnica y mantenimiento. Aun así, conserva las relaciones principales necesarias para el dominio del proyecto:
+El modelo relacional fue simplificado para facilitar su implementación.
 
 - Un cliente puede solicitar varios eventos.
 - Un evento se asocia a un pack de servicio.
@@ -224,7 +224,7 @@ El modelo relacional fue simplificado para facilitar su implementación, defensa
 
 ## Notas de implementación
 
-Para la primera entrega se recomienda implementar únicamente los siguientes servicios:
+Para la primera entrega se implementará únicamente los siguientes servicios:
 
 ```text
 cliente-service
