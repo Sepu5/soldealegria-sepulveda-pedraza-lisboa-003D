@@ -1,0 +1,42 @@
+# Build outputs
+target/
+out/
+build/
+bin/
+
+# Local dependency caches
+.m2/
+.tools/
+
+# IDE and editor files
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+
+# Logs and crash files
+*.log
+hs_err_pid*
+replay_pid*
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Local environment and secrets
+.env
+.env.local
+.env.*
+
+# Temporary files
+*.tmp
+*.temp
+*.swp
+*.swo
+*~
+
+# Maven helper files
+dependency-reduced-pom.xml

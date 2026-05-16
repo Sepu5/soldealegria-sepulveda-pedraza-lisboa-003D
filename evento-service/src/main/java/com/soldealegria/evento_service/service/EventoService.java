@@ -1,0 +1,104 @@
+package com.soldealegria.evento_service.service;
+
+import java.util.List;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.reactive.function.client.WebClientResponseException;
+
+import com.soldealegria.evento_service.exception.ExternalServiceException;
+import com.soldealegria.evento_service.exception.InvalidReferenceException;
+import com.soldealegria.evento_service.exception.ResourceNotFoundException;
+import com.soldealegria.evento_service.model.Evento;
+import com.soldealegria.evento_service.repository.EventoRepository;
+
+@Service
+public class EventoService {
+
+    private static final Logger logger = LoggerFactory.getLogger(EventoService.class);
+
+    private final EventoRepository eventoRepository;
+    private final WebClient.Builder webClientBuilder;
+    private final String clienteServiceBaseUrl;
+
+    public EventoService(
+            EventoRepository eventoRepository,
+            WebClient.Builder webClientBuilder,
+            @Value("${cliente.service.base-url}") String clienteServiceBaseUrl) {
+        this.eventoRepository = eventoRepository;
+        this.webClientBuilder = webClientBuilder;
+        this.clienteServiceBaseUrl = clienteServiceBaseUrl;
+    }
+
+    public List<Evento> listar() {
+        logger.info("Listando eventos.");
+        return eventoRepository.findAll();
+    }
+
+    public Evento obtenerPorId(Long id) {
+        logger.info("Buscando evento con id {}.", id);
+        return eventoRepository.findById(id)
+                .orElseThrow(() -> {
+                    logger.warn("Evento con id {} no fue encontrado.", id);
+                    return new ResourceNotFoundException("Evento con id " + id + " no fue encontrado.");
+                });
+    }
+
+    public Evento guardar(Evento evento) {
+        validarClienteExistente(evento.getIdCliente());
+        logger.info("Creando evento para cliente {}.", evento.getIdCliente());
+        return eventoRepository.save(evento);
+    }
+
+    public Evento actualizar(Long id, Evento eventoActualizado) {
+        Evento eventoExistente = obtenerPorId(id);
+        validarClienteExistente(eventoActualizado.getIdCliente());
+
+        eventoExistente.setIdCliente(eventoActualizado.getIdCliente());
+        eventoExistente.setIdPack(eventoActualizado.getIdPack());
+        eventoExistente.setFechaEvento(eventoActualizado.getFechaEvento());
+        eventoExistente.setHoraInicio(eventoActualizado.getHoraInicio());
+        eventoExistente.setDuracionHoras(eventoActualizado.getDuracionHoras());
+        eventoExistente.setDireccion(eventoActualizado.getDireccion());
+        eventoExistente.setComuna(eventoActualizado.getComuna());
+        eventoExistente.setCantidadAdultos(eventoActualizado.getCantidadAdultos());
+        eventoExistente.setCantidadNinos(eventoActualizado.getCantidadNinos());
+        eventoExistente.setRestriccionesAlimentarias(eventoActualizado.getRestriccionesAlimentarias());
+        eventoExistente.setEstadoEvento(eventoActualizado.getEstadoEvento());
+
+        logger.info("Actualizando evento con id {}.", id);
+        return eventoRepository.save(eventoExistente);
+    }
+
+    public void eliminar(Long id) {
+        Evento evento = obtenerPorId(id);
+        logger.info("Eliminando evento con id {}.", id);
+        eventoRepository.delete(evento);
+    }
+
+    private void validarClienteExistente(Long idCliente) {
+        logger.info("Validando existencia del cliente {} en cliente-service.", idCliente);
+        try {
+            webClientBuilder
+                    .baseUrl(clienteServiceBaseUrl)
+                    .build()
+                    .get()
+                    .uri("/clientes/{id}", idCliente)
+                    .retrieve()
+                    .toBodilessEntity()
+                    .block();
+        } catch (WebClientResponseException.NotFound exception) {
+            logger.warn("El cliente con id {} no existe.", idCliente);
+            throw new InvalidReferenceException("El cliente con id " + idCliente + " no existe.");
+        } catch (WebClientResponseException exception) {
+            logger.error("Error al validar cliente {}. Status {}.", idCliente, exception.getStatusCode());
+            throw new ExternalServiceException("No fue posible validar el cliente en cliente-service.");
+        } catch (Exception exception) {
+            logger.error("cliente-service no esta disponible para validar el cliente {}.", idCliente, exception);
+            throw new ExternalServiceException("cliente-service no esta disponible para validar clientes.");
+        }
+    }
+}

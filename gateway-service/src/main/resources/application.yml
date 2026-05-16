@@ -1,0 +1,39 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: gateway-service
+  cloud:
+    gateway:
+      routes:
+        - id: cliente-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/clientes,/api/clientes/**
+          filters:
+            - StripPrefix=1
+        - id: catalogo-service-recursos
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/productos,/api/productos/**,/api/insumos,/api/insumos/**,/api/minutas,/api/minutas/**,/api/tematicas,/api/tematicas/**,/api/packs,/api/packs/**
+          filters:
+            - StripPrefix=1
+        - id: evento-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/api/eventos,/api/eventos/**
+          filters:
+            - StripPrefix=1
+        - id: cotizacion-service
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/cotizaciones,/api/cotizaciones/**
+          filters:
+            - StripPrefix=1
+        - id: personal-service
+          uri: http://localhost:8085
+          predicates:
+            - Path=/api/personal,/api/personal/**
+          filters:
+            - StripPrefix=1

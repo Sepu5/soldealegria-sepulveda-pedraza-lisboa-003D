@@ -1,247 +1,324 @@
-# Modelo Relacional - Proyecto Sol de Alegría
+# Sol de Alegria Eventos
 
-## Descripción general
+Este proyecto es el backend de una aplicacion para gestionar eventos infantiles. La idea en esta version fue dejar una entrega simple, clara y funcional para la evaluacion: microservicios separados, CRUD completo, persistencia real en PostgreSQL/Supabase y un gateway para exponer la API.
 
-Este documento presenta el modelo relacional simplificado del proyecto **Sol de Alegría**, una aplicación web responsive orientada a la gestión de solicitudes de eventos infantiles, minutas gastronómicas, cotizaciones, catálogo de servicios y asignación de personal.
+## Integrantes
 
-El sistema está diseñado bajo una arquitectura de microservicios, considerando una primera etapa con **5 microservicios principales** y una segunda etapa con **5 microservicios futuros**.
+- Franco Sepulveda
+- Camilo Pedraza
+- Brandon Lisboa
 
-La base de datos será implementada en **Supabase**, utilizando PostgreSQL como motor relacional.
+## Alcance de esta entrega
 
----
+En esta etapa dejamos activos solo los recursos principales del sistema:
 
-## Microservicios considerados
+| Servicio | Puerto | Recurso |
+|---|---:|---|
+| `cliente-service` | `8081` | `Cliente` |
+| `catalogo-service` | `8082` | `Producto`, `Insumo`, `Minuta`, `Tematica`, `PackServicio` |
+| `evento-service` | `8083` | `Evento` |
+| `cotizacion-service` | `8084` | `Cotizacion` |
+| `personal-service` | `8085` | `Personal` |
+| `gateway-service` | `8080` | Punto de entrada de la API |
 
-### Microservicios de la primera etapa
+Lo que se busco en esta version fue:
 
-| Microservicio | Responsabilidad principal |
-|---|---|
-| `cliente-service` | Gestión de clientes y datos de contacto |
-| `catalogo-service` | Gestión de productos, insumos, minutas, temáticas y packs |
-| `evento-service` | Gestión de solicitudes y eventos |
-| `cotizacion-service` | Generación y gestión de cotizaciones |
-| `personal-service` | Gestión de personal y asignaciones a eventos |
+- mantener el patron `Controller -> Service -> Repository`
+- exponer CRUD REST completo
+- usar validaciones con Bean Validation
+- manejar errores con `@ControllerAdvice`
+- dejar logs simples con SLF4J
+- validar referencias entre microservicios con `WebClient`
 
-### Microservicios futuros
+## Base de datos
 
-| Microservicio | Responsabilidad principal |
-|---|---|
-| `auth-service` | Autenticación, usuarios y roles |
-| `notificacion-service` | Envío y registro de notificaciones |
-| `pdf-service` | Generación de documentos PDF |
-| `inventario-service` | Control básico de stock de insumos |
-| `agenda-service` | Gestión de agenda de eventos |
+Todos los servicios usan la misma base en PostgreSQL/Supabase, separados por schema:
 
----
+- `cliente_schema`
+- `catalogo_schema`
+- `evento_schema`
+- `cotizacion_schema`
+- `personal_schema`
 
-## Modelo relacional en Mermaid
+Script base:
 
-```mermaid
-erDiagram
+- [docs/ESTRUCTURA_BASE_DATOS.sql](docs/ESTRUCTURA_BASE_DATOS.sql)
 
-    CLIENTE {
-        bigint id_cliente PK
-        varchar nombre_completo
-        varchar email
-        varchar telefono
-        varchar rut
-        varchar comuna
-        boolean activo
-    }
+Las tablas auxiliares `minuta_producto`, `minuta_insumo`, `detalle_cotizacion` y `asignacion_personal` quedaron documentadas en el SQL, pero no forman parte de la API activa de esta entrega.
 
-    PRODUCTO {
-        bigint id_producto PK
-        varchar nombre
-        varchar descripcion
-        varchar categoria
-        int precio_unitario
-        boolean activo
-    }
+## Variables de entorno
 
-    INSUMO {
-        bigint id_insumo PK
-        varchar nombre
-        varchar unidad_medida
-        int costo_unitario
-        boolean activo
-    }
+Antes de levantar los servicios, en PowerShell hay que cargar:
 
-    MINUTA {
-        bigint id_minuta PK
-        varchar nombre
-        varchar tipo_minuta
-        int precio_base
-        boolean activa
-    }
-
-    MINUTA_PRODUCTO {
-        bigint id_minuta_producto PK
-        bigint id_minuta FK
-        bigint id_producto FK
-        int cantidad
-    }
-
-    MINUTA_INSUMO {
-        bigint id_minuta_insumo PK
-        bigint id_minuta FK
-        bigint id_insumo FK
-        decimal cantidad
-    }
-
-    TEMATICA {
-        bigint id_tematica PK
-        varchar nombre
-        varchar descripcion
-        int costo_adicional
-        boolean activa
-    }
-
-    PACK_SERVICIO {
-        bigint id_pack PK
-        bigint id_minuta FK
-        bigint id_tematica FK
-        varchar nombre
-        varchar descripcion
-        int precio_base
-        boolean activo
-    }
-
-    EVENTO {
-        bigint id_evento PK
-        bigint id_cliente FK
-        bigint id_pack FK
-        date fecha_evento
-        time hora_inicio
-        int duracion_horas
-        varchar direccion
-        varchar comuna
-        int cantidad_adultos
-        int cantidad_ninos
-        varchar restricciones_alimentarias
-        varchar estado_evento
-    }
-
-    COTIZACION {
-        bigint id_cotizacion PK
-        bigint id_evento FK
-        bigint id_cliente FK
-        int subtotal
-        int costo_traslado
-        int costo_personal
-        int descuento
-        int total
-        varchar estado_cotizacion
-        timestamp fecha_generacion
-    }
-
-    DETALLE_COTIZACION {
-        bigint id_detalle PK
-        bigint id_cotizacion FK
-        varchar tipo_item
-        varchar nombre_item
-        int cantidad
-        int precio_unitario
-        int subtotal
-    }
-
-    PERSONAL {
-        bigint id_personal PK
-        varchar nombre_completo
-        varchar email
-        varchar telefono
-        varchar tipo_personal
-        int tarifa_base
-        boolean disponible
-        boolean activo
-    }
-
-    ASIGNACION_PERSONAL {
-        bigint id_asignacion PK
-        bigint id_evento FK
-        bigint id_personal FK
-        varchar rol_asignado
-        varchar estado_asignacion
-    }
-
-    MINUTA ||--o{ MINUTA_PRODUCTO : incluye
-    PRODUCTO ||--o{ MINUTA_PRODUCTO : pertenece
-
-    MINUTA ||--o{ MINUTA_INSUMO : requiere
-    INSUMO ||--o{ MINUTA_INSUMO : utilizado
-
-    MINUTA ||--o{ PACK_SERVICIO : forma_parte
-    TEMATICA ||--o{ PACK_SERVICIO : personaliza
-
-    CLIENTE ||--o{ EVENTO : solicita
-    PACK_SERVICIO ||--o{ EVENTO : seleccionado
-
-    EVENTO ||--o{ COTIZACION : genera
-    CLIENTE ||--o{ COTIZACION : recibe
-    COTIZACION ||--o{ DETALLE_COTIZACION : contiene
-
-    EVENTO ||--o{ ASIGNACION_PERSONAL : requiere
-    PERSONAL ||--o{ ASIGNACION_PERSONAL : asignado
+```powershell
+$env:DB_URL='jdbc:postgresql://HOST_SUPABASE:5432/postgres?sslmode=require'
+$env:DB_USER='postgres'
+$env:DB_PASSWORD='TU_PASSWORD'
+$env:CLIENTE_SERVICE_URL='http://localhost:8081'
+$env:EVENTO_SERVICE_URL='http://localhost:8083'
 ```
 
----
+Importante: si abres otra terminal, hay que volver a definir estas variables en esa misma sesion.
 
-## Consideraciones para Supabase
+## Requisitos del repositorio
 
-El proyecto utilizará **Supabase/PostgreSQL** como base de datos. Para mantener separación lógica entre microservicios, se utilizará esquemas independientes dentro de Supabase.
+Para mantener el proyecto ordenado, el repo debe incluir solo codigo fuente, configuracion y documentacion necesaria para ejecutar la aplicacion.
 
-Ejemplo de schemas:
+El `.gitignore` de la raiz ya deja fuera estos archivos y carpetas:
+
+- `target/`, `out/`, `build/` y `bin/`
+- caches locales como `.m2/` y `.tools/`
+- archivos del IDE como `.idea/`, `.vscode/`, `*.iml`, `.classpath`, `.project` y `.settings/`
+- logs y archivos temporales
+- archivos locales de entorno como `.env` o variantes parecidas
+
+Antes de entregar o subir cambios, conviene revisar que no se agreguen dependencias descargadas, artefactos compilados, credenciales locales ni archivos generados automaticamente.
+
+## Orden recomendado
+
+1. `cliente-service`
+2. `catalogo-service`
+3. `evento-service`
+4. `cotizacion-service`
+5. `personal-service`
+6. `gateway-service`
+
+## Compilacion
+
+En los 5 microservicios principales se puede usar el wrapper incluido:
+
+```powershell
+cd cliente-service
+.\mvnw.cmd clean install
+
+cd ..\catalogo-service
+.\mvnw.cmd clean install
+
+cd ..\evento-service
+.\mvnw.cmd clean install
+
+cd ..\cotizacion-service
+.\mvnw.cmd clean install
+
+cd ..\personal-service
+.\mvnw.cmd clean install
+```
+
+`gateway-service` no trae `mvnw.cmd`, asi que se puede compilar con el wrapper de `cliente-service`:
+
+```powershell
+cd ..\gateway-service
+..\cliente-service\mvnw.cmd -f pom.xml clean install
+```
+
+## Ejecucion
+
+Levantar cada servicio en una terminal distinta ayuda bastante para ver los logs.
+
+Servicios principales:
+
+```powershell
+cd cliente-service
+.\mvnw.cmd spring-boot:run
+```
+
+```powershell
+cd catalogo-service
+.\mvnw.cmd spring-boot:run
+```
+
+```powershell
+cd evento-service
+.\mvnw.cmd spring-boot:run
+```
+
+```powershell
+cd cotizacion-service
+.\mvnw.cmd spring-boot:run
+```
+
+```powershell
+cd personal-service
+.\mvnw.cmd spring-boot:run
+```
+
+Gateway:
+
+```powershell
+cd gateway-service
+..\cliente-service\mvnw.cmd -f pom.xml spring-boot:run
+```
+
+## Endpoints activos
+
+Acceso directo:
+
+- `http://localhost:8081/clientes`
+- `http://localhost:8082/productos`
+- `http://localhost:8082/insumos`
+- `http://localhost:8082/minutas`
+- `http://localhost:8082/tematicas`
+- `http://localhost:8082/packs`
+- `http://localhost:8083/eventos`
+- `http://localhost:8084/cotizaciones`
+- `http://localhost:8085/personal`
+
+Acceso por gateway:
+
+- `http://localhost:8080/api/clientes`
+- `http://localhost:8080/api/productos`
+- `http://localhost:8080/api/insumos`
+- `http://localhost:8080/api/minutas`
+- `http://localhost:8080/api/tematicas`
+- `http://localhost:8080/api/packs`
+- `http://localhost:8080/api/eventos`
+- `http://localhost:8080/api/cotizaciones`
+- `http://localhost:8080/api/personal`
+
+Todos los recursos exponen:
 
 ```text
-cliente_schema
-catalogo_schema
-evento_schema
-cotizacion_schema
-personal_schema
-auth_schema
-notificacion_schema
-pdf_schema
-inventario_schema
-agenda_schema
+GET    /recurso
+GET    /recurso/{id}
+POST   /recurso
+PUT    /recurso/{id}
+DELETE /recurso/{id}
 ```
 
-Cada microservicio debe conectarse únicamente a las tablas correspondientes a su responsabilidad.
+## Reglas importantes del backend
 
----
+- `evento-service` valida que el cliente exista antes de crear o actualizar un evento.
+- `cotizacion-service` valida que el evento exista antes de crear o actualizar una cotizacion.
+- `cotizacion-service` calcula el total con la formula `subtotal + costoTraslado + costoPersonal - descuento`.
+- `PackServicio` mantiene relaciones simples con `Minuta` y `Tematica`.
+- Los estados validos de `estadoCotizacion` son: `PENDIENTE`, `APROBADA`, `RECHAZADA`, `VENCIDA`.
 
-## Justificación del modelo
+## Ejemplos JSON
 
-El modelo relacional fue simplificado para facilitar su implementación.
+Cliente:
 
-- Un cliente puede solicitar varios eventos.
-- Un evento se asocia a un pack de servicio.
-- Un pack puede estar compuesto por una minuta y una temática.
-- Un evento puede generar una o más cotizaciones.
-- Una cotización contiene detalles de productos, insumos o personal.
-- El personal puede ser asignado a eventos.
-- Los microservicios futuros permiten extender el sistema con autenticación, notificaciones, generación de PDF, inventario y agenda.
-
----
-
-## Notas de implementación
-
-Para la primera entrega se implementará únicamente los siguientes servicios:
-
-```text
-cliente-service
-catalogo-service
-evento-service
-cotizacion-service
-personal-service
+```json
+{
+  "nombreCompleto": "Camila Rojas Soto",
+  "email": "camila.rojas@email.com",
+  "telefono": "+56911112222",
+  "rut": "18.765.432-1",
+  "comuna": "Maipu",
+  "activo": true
+}
 ```
 
-Los servicios futuros deben quedar documentados, pero no necesariamente implementados en esta etapa:
+Producto:
 
-```text
-auth-service
-notificacion-service
-pdf-service
-inventario-service
-agenda-service
+```json
+{
+  "nombre": "Mesa de dulces",
+  "descripcion": "Mesa decorada con dulces y snacks",
+  "categoria": "Decoracion",
+  "precioUnitario": 85000,
+  "activo": true
+}
 ```
 
-Esto permite cumplir con la evaluación actual y dejar preparada la arquitectura para una futura ampliación del sistema.
+Insumo:
+
+```json
+{
+  "nombre": "Globo metalico",
+  "unidadMedida": "unidad",
+  "costoUnitario": 2500,
+  "activo": true
+}
+```
+
+Minuta:
+
+```json
+{
+  "nombre": "Minuta infantil clasica",
+  "tipoMinuta": "INFANTIL",
+  "precioBase": 65000,
+  "activa": true
+}
+```
+
+Tematica:
+
+```json
+{
+  "nombre": "Superheroes",
+  "descripcion": "Decoracion tematica de superheroes",
+  "costoAdicional": 30000,
+  "activa": true
+}
+```
+
+PackServicio:
+
+```json
+{
+  "idMinuta": 1,
+  "idTematica": 1,
+  "nombre": "Pack Fiesta Clasica",
+  "descripcion": "Incluye minuta infantil y tematica base",
+  "precioBase": 180000,
+  "activo": true
+}
+```
+
+Evento:
+
+```json
+{
+  "idCliente": 1,
+  "idPack": 1,
+  "fechaEvento": "2026-06-20",
+  "horaInicio": "15:00:00",
+  "duracionHoras": 4,
+  "direccion": "Av. Pajaritos 1234",
+  "comuna": "Maipu",
+  "cantidadAdultos": 25,
+  "cantidadNinos": 18,
+  "restriccionesAlimentarias": "Sin frutos secos",
+  "estadoEvento": "PENDIENTE"
+}
+```
+
+Cotizacion:
+
+```json
+{
+  "idEvento": 1,
+  "idCliente": 1,
+  "subtotal": 250000,
+  "costoTraslado": 15000,
+  "costoPersonal": 60000,
+  "descuento": 10000,
+  "estadoCotizacion": "PENDIENTE"
+}
+```
+
+Personal:
+
+```json
+{
+  "nombreCompleto": "Marcela Fuentes Diaz",
+  "email": "marcela.fuentes@email.com",
+  "telefono": "+56933334444",
+  "tipoPersonal": "ANIMADORA",
+  "tarifaBase": 45000,
+  "disponible": true,
+  "activo": true
+}
+```
+
+## Notas para las pruebas
+
+- Si estas probando varias veces contra Supabase, conviene cambiar los correos para no repetir datos.
+- En `evento` y `cotizacion` hay que usar ids que realmente existan.
+- Si un `id` queda saltado, no es problema: PostgreSQL sigue avanzando la secuencia aunque un insert falle.
+
+## Documentacion complementaria
+
+- [docs/GUIA_EJECUCION.md](docs/GUIA_EJECUCION.md)
+- [docs/estructura de paso a paso.md](docs/estructura%20de%20paso%20a%20paso.md)
