@@ -1,6 +1,6 @@
 # Sol de Alegria Eventos
 
-Este proyecto es el backend de una aplicacion para gestionar eventos infantiles. La idea en esta version fue dejar una entrega simple, clara y funcional para la evaluacion: microservicios separados, CRUD completo, persistencia real en PostgreSQL/Supabase y un gateway para exponer la API.
+Proyecto backend hecho para la Evaluacion Parcial 2 de Desarrollo FullStack 1. La idea fue dejar una base funcional para gestionar eventos infantiles usando microservicios, CRUD REST, persistencia real en Supabase y un API Gateway para centralizar el acceso. La base de datos real que estamos usando es un poco mas amplia que la API de esta entrega, pero en esta version nos enfocamos en dejar bien resueltos los recursos principales que pedia la evaluacion.
 
 ## Integrantes
 
@@ -8,31 +8,38 @@ Este proyecto es el backend de una aplicacion para gestionar eventos infantiles.
 - Camilo Pedraza
 - Brandon Lisboa
 
-## Alcance de esta entrega
+## Que tiene implementado el proyecto
 
-En esta etapa dejamos activos solo los recursos principales del sistema:
+El sistema esta dividido en cinco microservicios principales y un `gateway-service`. Cada servicio trabaja sobre un recurso principal o un grupo de recursos relacionados. Aunque el modelo relacional en Supabase incluye tablas auxiliares y mas restricciones, en esta entrega dejamos activa la parte central del sistema.
 
-| Servicio | Puerto | Recurso |
-|---|---:|---|
-| `cliente-service` | `8081` | `Cliente` |
-| `catalogo-service` | `8082` | `Producto`, `Insumo`, `Minuta`, `Tematica`, `PackServicio` |
-| `evento-service` | `8083` | `Evento` |
-| `cotizacion-service` | `8084` | `Cotizacion` |
-| `personal-service` | `8085` | `Personal` |
-| `gateway-service` | `8080` | Punto de entrada de la API |
+| Servicio | Puerto | Recurso principal | Endpoint directo | Endpoint por gateway | Nota |
+|---|---:|---|---|---|---|
+| `cliente-service` | `8081` | `Cliente` | `http://localhost:8081/clientes` | `http://localhost:8080/api/clientes` | CRUD de clientes |
+| `catalogo-service` | `8082` | `Producto`, `Insumo`, `Minuta`, `Tematica`, `PackServicio` | `http://localhost:8082/productos`<br>`http://localhost:8082/insumos`<br>`http://localhost:8082/minutas`<br>`http://localhost:8082/tematicas`<br>`http://localhost:8082/packs` | `http://localhost:8080/api/productos`<br>`http://localhost:8080/api/insumos`<br>`http://localhost:8080/api/minutas`<br>`http://localhost:8080/api/tematicas`<br>`http://localhost:8080/api/packs` | CRUD de catalogo |
+| `evento-service` | `8083` | `Evento` | `http://localhost:8083/eventos` | `http://localhost:8080/api/eventos` | Valida clientes con `WebClient` antes de guardar |
+| `cotizacion-service` | `8084` | `Cotizacion` | `http://localhost:8084/cotizaciones` | `http://localhost:8080/api/cotizaciones` | Valida eventos con `WebClient` y calcula el total |
+| `personal-service` | `8085` | `Personal` | `http://localhost:8085/personal` | `http://localhost:8080/api/personal` | CRUD de personal operativo |
+| `gateway-service` | `8080` | API Gateway | `http://localhost:8080/api/...` | `http://localhost:8080/api/...` | Centraliza el consumo de la API |
 
-Lo que se busco en esta version fue:
+## Tecnologias usadas
 
-- mantener el patron `Controller -> Service -> Repository`
-- exponer CRUD REST completo
-- usar validaciones con Bean Validation
-- manejar errores de forma centralizada con `@ControllerAdvice`
-- dejar logs simples con SLF4J
-- validar referencias entre microservicios con `WebClient`
+- Java 21
+- Spring Boot 3.5.14
+- Spring Web
+- Spring Data JPA
+- Hibernate
+- Bean Validation
+- Spring WebFlux / WebClient
+- Spring Cloud Gateway
+- PostgreSQL / Supabase
+- Maven
+- Postman
+- Git y GitHub
+- SLF4J para logs
 
 ## Base de datos
 
-Todos los servicios usan la misma base en PostgreSQL/Supabase, separados por schema:
+Se usa PostgreSQL en Supabase. Todos los servicios ocupan la misma base, pero separados por schemas para mantener mejor el orden del proyecto:
 
 - `cliente_schema`
 - `catalogo_schema`
@@ -40,15 +47,49 @@ Todos los servicios usan la misma base en PostgreSQL/Supabase, separados por sch
 - `cotizacion_schema`
 - `personal_schema`
 
-Script base:
+El script base de la estructura esta en:
 
 - [docs/ESTRUCTURA_BASE_DATOS.sql](docs/ESTRUCTURA_BASE_DATOS.sql)
 
-Las tablas auxiliares `minuta_producto`, `minuta_insumo`, `detalle_cotizacion` y `asignacion_personal` quedaron documentadas en el SQL, pero no forman parte de la API activa de esta entrega.
+En la base real estamos trabajando con un modelo relacional mas completo, con relaciones, restricciones e indices pensados para sostener el flujo del negocio.
+
+Recursos principales usados por la API activa de esta entrega:
+
+- `cliente`
+- `producto`
+- `insumo`
+- `minuta`
+- `tematica`
+- `pack_servicio`
+- `evento`
+- `cotizacion`
+- `personal`
+
+Tablas auxiliares que existen en el modelo relacional, pero que no forman parte de la API activa en esta version:
+
+- `minuta_producto`
+- `minuta_insumo`
+- `detalle_cotizacion`
+- `asignacion_personal`
+
+La idea fue dejar estas tablas preparadas en la base para una etapa posterior, pero sin salirnos del alcance pedido para esta evaluacion.
+
+## Estructura interna
+
+Los microservicios siguen el patron:
+
+```text
+Controller -> Service -> Repository -> Model
+```
+
+- `Controller`: recibe las peticiones REST y retorna `ResponseEntity`.
+- `Service`: concentra la logica de negocio, validaciones, logs y la comunicacion entre microservicios.
+- `Repository`: acceso a datos usando `JpaRepository`.
+- `Model`: entidades JPA mapeadas a la base de datos.
 
 ## Variables de entorno
 
-Antes de levantar los servicios, en PowerShell hay que cargar:
+Antes de levantar los servicios, en PowerShell hay que definir estas variables:
 
 ```powershell
 $env:DB_URL='jdbc:postgresql://HOST_SUPABASE:5432/postgres?sslmode=require'
@@ -58,23 +99,9 @@ $env:CLIENTE_SERVICE_URL='http://localhost:8081'
 $env:EVENTO_SERVICE_URL='http://localhost:8083'
 ```
 
-Importante: si abres otra terminal, hay que volver a definir estas variables en esa misma sesion.
+No se deben subir credenciales reales al repositorio. Si se abre otra terminal, estas variables hay que cargarlas de nuevo en esa misma sesion.
 
-## Requisitos del repositorio
-
-Para mantener el proyecto ordenado, el repo debe incluir solo codigo fuente, configuracion y documentacion necesaria para ejecutar la aplicacion.
-
-El `.gitignore` de la raiz ya deja fuera estos archivos y carpetas:
-
-- `target/`, `out/`, `build/` y `bin/`
-- caches locales como `.m2/` y `.tools/`
-- archivos del IDE como `.idea/`, `.vscode/`, `*.iml`, `.classpath`, `.project` y `.settings/`
-- logs y archivos temporales
-- archivos locales de entorno como `.env` o variantes parecidas
-
-Antes de entregar o subir cambios, conviene revisar que no se agreguen dependencias descargadas, artefactos compilados, credenciales locales ni archivos generados automaticamente.
-
-## Orden recomendado
+## Orden recomendado de ejecucion
 
 1. `cliente-service`
 2. `catalogo-service`
@@ -85,7 +112,7 @@ Antes de entregar o subir cambios, conviene revisar que no se agreguen dependenc
 
 ## Compilacion
 
-En los 5 microservicios principales se puede usar el wrapper incluido:
+Para los cinco microservicios principales se puede usar su propio wrapper:
 
 ```powershell
 cd cliente-service
@@ -104,7 +131,7 @@ cd ..\personal-service
 .\mvnw.cmd clean install
 ```
 
-`gateway-service` no trae `mvnw.cmd`, asi que se puede compilar con el wrapper de `cliente-service`:
+`gateway-service` no trae `mvnw.cmd`, asi que se compila con el wrapper de `cliente-service`:
 
 ```powershell
 cd ..\gateway-service
@@ -113,9 +140,7 @@ cd ..\gateway-service
 
 ## Ejecucion
 
-Levantar cada servicio en una terminal distinta ayuda bastante para ver los logs.
-
-Servicios principales:
+Lo mas comodo es levantar cada servicio en una terminal distinta para ir viendo los logs.
 
 ```powershell
 cd cliente-service
@@ -142,40 +167,14 @@ cd personal-service
 .\mvnw.cmd spring-boot:run
 ```
 
-Gateway:
-
 ```powershell
 cd gateway-service
 ..\cliente-service\mvnw.cmd -f pom.xml spring-boot:run
 ```
 
-## Endpoints activos
+## CRUD disponible
 
-Acceso directo:
-
-- `http://localhost:8081/clientes`
-- `http://localhost:8082/productos`
-- `http://localhost:8082/insumos`
-- `http://localhost:8082/minutas`
-- `http://localhost:8082/tematicas`
-- `http://localhost:8082/packs`
-- `http://localhost:8083/eventos`
-- `http://localhost:8084/cotizaciones`
-- `http://localhost:8085/personal`
-
-Acceso por gateway:
-
-- `http://localhost:8080/api/clientes`
-- `http://localhost:8080/api/productos`
-- `http://localhost:8080/api/insumos`
-- `http://localhost:8080/api/minutas`
-- `http://localhost:8080/api/tematicas`
-- `http://localhost:8080/api/packs`
-- `http://localhost:8080/api/eventos`
-- `http://localhost:8080/api/cotizaciones`
-- `http://localhost:8080/api/personal`
-
-Todos los recursos exponen:
+Todos los recursos principales implementan este esquema:
 
 ```text
 GET    /recurso
@@ -185,15 +184,87 @@ PUT    /recurso/{id}
 DELETE /recurso/{id}
 ```
 
-## Reglas importantes del backend
+Esto aplica solo a los recursos principales expuestos por la API:
 
-- `evento-service` valida que el cliente exista antes de crear o actualizar un evento.
-- `cotizacion-service` valida que el evento exista antes de crear o actualizar una cotizacion.
-- `cotizacion-service` calcula el total con la formula `subtotal + costoTraslado + costoPersonal - descuento`.
-- `PackServicio` mantiene relaciones simples con `Minuta` y `Tematica`.
-- Los estados validos de `estadoCotizacion` son: `PENDIENTE`, `APROBADA`, `RECHAZADA`, `VENCIDA`.
+- `clientes`
+- `productos`
+- `insumos`
+- `minutas`
+- `tematicas`
+- `packs`
+- `eventos`
+- `cotizaciones`
+- `personal`
+
+## Validaciones
+
+Se usan validaciones con Bean Validation directamente en los modelos. Entre las anotaciones usadas estan:
+
+- `@NotBlank`
+- `@NotNull`
+- `@Email`
+- `@Positive`
+- `@PositiveOrZero`
+
+Con eso se controlan campos obligatorios, ids validos, emails con formato correcto y montos que no deben ser negativos. Algunas restricciones mas finas quedaron tambien respaldadas desde la base de datos real.
+
+## Manejo de errores
+
+El proyecto usa `@ControllerAdvice` para centralizar las respuestas de error y mantener un formato coherente entre servicios.
+
+Codigos HTTP que se ocupan en la API:
+
+- `200 OK`
+- `201 Created`
+- `204 No Content`
+- `400 Bad Request`
+- `404 Not Found`
+- `503 Service Unavailable`
+- `500 Internal Server Error`
+
+## Logs
+
+Se usan logs con SLF4J principalmente en la capa `Service`. Los dejamos para registrar:
+
+- listados y busquedas por id
+- creacion, actualizacion y eliminacion
+- validaciones entre microservicios
+- errores de comunicacion
+- errores inesperados
+
+## Reglas de negocio implementadas
+
+1. No se puede crear un evento si el cliente asociado no existe.
+2. No se puede actualizar un evento con un cliente inexistente.
+3. No se puede crear una cotizacion si el evento asociado no existe.
+4. No se puede actualizar una cotizacion con un evento inexistente.
+5. El total de la cotizacion se calcula automaticamente con la formula `subtotal + costoTraslado + costoPersonal - descuento`.
+6. Los montos no pueden ser negativos.
+7. Los packs se relacionan con una minuta y una tematica.
+8. Los estados validos de cotizacion son `PENDIENTE`, `APROBADA`, `RECHAZADA` y `VENCIDA`.
+
+Ademas, en la base real hay algunos campos con valores cerrados. Un caso practico es `tipoPersonal`, donde para pruebas conviene usar valores compatibles con la BD como `ANIMADOR`, `CHEF`, `MOZO`, `COORDINADOR` o `APOYO`.
+
+## Pruebas en Postman
+
+Durante las pruebas se reviso:
+
+- CRUD de clientes
+- CRUD de catalogo
+- CRUD de eventos
+- CRUD de cotizaciones
+- CRUD de personal
+- consumo por rutas directas
+- consumo por rutas del gateway
+- validaciones con Bean Validation
+- errores por ids inexistentes
+- persistencia real en Supabase
+
+Las pruebas de esta entrega se centraron en los recursos principales. No se levantaron endpoints separados para las tablas auxiliares del modelo relacional.
 
 ## Ejemplos JSON
+
+Los siguientes ejemplos estan pensados para probar la API activa y para no chocar con las restricciones principales de la base actual.
 
 Cliente:
 
@@ -305,20 +376,38 @@ Personal:
   "nombreCompleto": "Marcela Fuentes Diaz",
   "email": "marcela.fuentes@email.com",
   "telefono": "+56933334444",
-  "tipoPersonal": "ANIMADORA",
+  "tipoPersonal": "ANIMADOR",
   "tarifaBase": 45000,
   "disponible": true,
   "activo": true
 }
 ```
 
-## Notas para las pruebas
+## Notas practicas
 
-- Si estas probando varias veces contra Supabase, conviene cambiar los correos para no repetir datos.
-- En `evento` y `cotizacion` hay que usar ids que realmente existan.
-- Si un `id` queda saltado, no es problema: PostgreSQL sigue avanzando la secuencia aunque un insert falle.
+- Si se prueba varias veces contra Supabase, conviene cambiar correos para no chocar con registros anteriores.
+- En `evento` y `cotizacion` hay que usar ids existentes.
+- Si un id queda con saltos, no es un problema: PostgreSQL sigue avanzando la secuencia aunque un insert falle.
+- El gateway centraliza la entrada, pero tambien se puede probar cada servicio por su ruta directa.
+- Aunque la base real contempla mas tablas y restricciones, en esta entrega nos concentramos en los endpoints principales solicitados.
 
-## Documentacion complementaria
+## Requisitos del repositorio
 
-- [docs/GUIA_EJECUCION.md](docs/GUIA_EJECUCION.md)
-- [docs/estructura de paso a paso.md](docs/estructura%20de%20paso%20a%20paso.md)
+El repo deberia subir solo codigo fuente, configuracion y documentacion util. El `.gitignore` de la raiz ya deja fuera artefactos como `target/`, caches locales, archivos del IDE, logs y archivos temporales. Tambien es importante no subir credenciales reales ni datos sensibles.
+
+## Consideraciones para una siguiente version
+
+Esta version esta enfocada en la Experiencia 2 y en lo solicitado para la evaluacion. A futuro se podria seguir con:
+
+- autenticacion y roles
+- DTOs separados
+- API para tablas auxiliares
+- calculo mas avanzado de insumos y personal
+- notificaciones
+- generacion de PDF
+- inventario en tiempo real
+- agenda avanzada
+
+## Resumen para defensa tecnica
+
+El sistema esta dividido en cinco microservicios principales y un API Gateway. Cada microservicio tiene estructura Controller-Service-Repository, usa JPA para persistir datos en Supabase y expone endpoints REST con CRUD completo. Ademas, usamos validaciones con Bean Validation, logs con SLF4J y manejo centralizado de errores con ControllerAdvice. La comunicacion entre microservicios se hace con WebClient: evento-service valida clientes y cotizacion-service valida eventos antes de guardar informacion.
