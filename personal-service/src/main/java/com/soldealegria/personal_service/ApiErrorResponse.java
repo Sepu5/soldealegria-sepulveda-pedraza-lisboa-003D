@@ -1,4 +1,4 @@
-package com.soldealegria.cotizacion_service.exception;
+package com.soldealegria.personal_service;
 
 import java.time.LocalDateTime;
 

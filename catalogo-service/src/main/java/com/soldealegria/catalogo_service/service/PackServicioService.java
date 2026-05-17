@@ -4,9 +4,10 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
-import com.soldealegria.catalogo_service.exception.ResourceNotFoundException;
 import com.soldealegria.catalogo_service.model.PackServicio;
 import com.soldealegria.catalogo_service.repository.PackServicioRepository;
 
@@ -31,7 +32,9 @@ public class PackServicioService {
         return packServicioRepository.findById(id)
                 .orElseThrow(() -> {
                     logger.warn("Pack de servicio con id {} no fue encontrado.", id);
-                    return new ResourceNotFoundException("Pack de servicio con id " + id + " no fue encontrado.");
+                    return new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Pack de servicio con id " + id + " no fue encontrado.");
                 });
     }
 

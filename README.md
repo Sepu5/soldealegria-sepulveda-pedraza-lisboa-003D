@@ -26,7 +26,7 @@ Lo que se busco en esta version fue:
 - mantener el patron `Controller -> Service -> Repository`
 - exponer CRUD REST completo
 - usar validaciones con Bean Validation
-- manejar errores con `@ControllerAdvice`
+- manejar errores de forma centralizada con `@ControllerAdvice`
 - dejar logs simples con SLF4J
 - validar referencias entre microservicios con `WebClient`
 

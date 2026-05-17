@@ -1,4 +1,4 @@
-package com.soldealegria.personal_service.exception;
+package com.soldealegria.evento_service;
 
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
@@ -12,18 +12,21 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.server.ResponseStatusException;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ApiErrorResponse> handleResourceNotFound(
-            ResourceNotFoundException exception,
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiErrorResponse> handleResponseStatus(
+            ResponseStatusException exception,
             HttpServletRequest request) {
-        logger.warn("Recurso no encontrado: {}", exception.getMessage());
-        return buildErrorResponse(HttpStatus.NOT_FOUND, exception.getMessage(), request.getRequestURI());
+        HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
+        String message = exception.getReason() != null ? exception.getReason() : status.getReasonPhrase();
+        logger.warn("Solicitud rechazada: {}", message);
+        return buildErrorResponse(status, message, request.getRequestURI());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -44,10 +47,10 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiErrorResponse> handleGeneral(
             Exception exception,
             HttpServletRequest request) {
-        logger.error("Error inesperado en personal-service.", exception);
+        logger.error("Error inesperado en evento-service.", exception);
         return buildErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
-                "Ocurrio un error interno en el servicio de personal.",
+                "Ocurrio un error interno en el servicio de eventos.",
                 request.getRequestURI());
     }
 

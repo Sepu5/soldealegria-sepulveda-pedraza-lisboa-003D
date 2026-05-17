@@ -6,13 +6,12 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
 
-import com.soldealegria.cotizacion_service.exception.ExternalServiceException;
-import com.soldealegria.cotizacion_service.exception.InvalidReferenceException;
-import com.soldealegria.cotizacion_service.exception.ResourceNotFoundException;
 import com.soldealegria.cotizacion_service.model.Cotizacion;
 import com.soldealegria.cotizacion_service.repository.CotizacionRepository;
 
@@ -44,7 +43,9 @@ public class CotizacionService {
         return cotizacionRepository.findById(id)
                 .orElseThrow(() -> {
                     logger.warn("Cotizacion con id {} no fue encontrada.", id);
-                    return new ResourceNotFoundException("Cotizacion con id " + id + " no fue encontrada.");
+                    return new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Cotizacion con id " + id + " no fue encontrada.");
                 });
     }
 
@@ -98,13 +99,19 @@ public class CotizacionService {
                     .block();
         } catch (WebClientResponseException.NotFound exception) {
             logger.warn("El evento con id {} no existe.", idEvento);
-            throw new InvalidReferenceException("El evento con id " + idEvento + " no existe.");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El evento con id " + idEvento + " no existe.");
         } catch (WebClientResponseException exception) {
             logger.error("Error al validar evento {}. Status {}.", idEvento, exception.getStatusCode());
-            throw new ExternalServiceException("No fue posible validar el evento en evento-service.");
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "No fue posible validar el evento en evento-service.");
         } catch (Exception exception) {
             logger.error("evento-service no esta disponible para validar el evento {}.", idEvento, exception);
-            throw new ExternalServiceException("evento-service no esta disponible para validar eventos.");
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "evento-service no esta disponible para validar eventos.");
         }
     }
 

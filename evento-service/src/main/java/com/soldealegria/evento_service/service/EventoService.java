@@ -5,13 +5,12 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
 
-import com.soldealegria.evento_service.exception.ExternalServiceException;
-import com.soldealegria.evento_service.exception.InvalidReferenceException;
-import com.soldealegria.evento_service.exception.ResourceNotFoundException;
 import com.soldealegria.evento_service.model.Evento;
 import com.soldealegria.evento_service.repository.EventoRepository;
 
@@ -43,7 +42,9 @@ public class EventoService {
         return eventoRepository.findById(id)
                 .orElseThrow(() -> {
                     logger.warn("Evento con id {} no fue encontrado.", id);
-                    return new ResourceNotFoundException("Evento con id " + id + " no fue encontrado.");
+                    return new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Evento con id " + id + " no fue encontrado.");
                 });
     }
 
@@ -92,13 +93,19 @@ public class EventoService {
                     .block();
         } catch (WebClientResponseException.NotFound exception) {
             logger.warn("El cliente con id {} no existe.", idCliente);
-            throw new InvalidReferenceException("El cliente con id " + idCliente + " no existe.");
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El cliente con id " + idCliente + " no existe.");
         } catch (WebClientResponseException exception) {
             logger.error("Error al validar cliente {}. Status {}.", idCliente, exception.getStatusCode());
-            throw new ExternalServiceException("No fue posible validar el cliente en cliente-service.");
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "No fue posible validar el cliente en cliente-service.");
         } catch (Exception exception) {
             logger.error("cliente-service no esta disponible para validar el cliente {}.", idCliente, exception);
-            throw new ExternalServiceException("cliente-service no esta disponible para validar clientes.");
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "cliente-service no esta disponible para validar clientes.");
         }
     }
 }

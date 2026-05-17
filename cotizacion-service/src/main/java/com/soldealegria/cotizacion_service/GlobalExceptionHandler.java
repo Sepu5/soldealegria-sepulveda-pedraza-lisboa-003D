@@ -1,4 +1,4 @@
-package com.soldealegria.evento_service.exception;
+package com.soldealegria.cotizacion_service;
 
 import java.time.LocalDateTime;
 import java.util.stream.Collectors;
@@ -12,52 +12,45 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.server.ResponseStatusException;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    @ExceptionHandler(ResourceNotFoundException.class)
-    public ResponseEntity<ApiErrorResponse> handleResourceNotFound(
-            ResourceNotFoundException exception,
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ApiErrorResponse> handleResponseStatus(
+            ResponseStatusException exception,
             HttpServletRequest request) {
-        logger.warn("Recurso no encontrado: {}", exception.getMessage());
-        return buildErrorResponse(HttpStatus.NOT_FOUND, exception.getMessage(), request.getRequestURI());
+        HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
+        String message = exception.getReason() != null ? exception.getReason() : status.getReasonPhrase();
+        logger.warn("Solicitud rechazada: {}", message);
+        return buildErrorResponse(status, message, request.getRequestURI());
     }
 
-    @ExceptionHandler({InvalidReferenceException.class, MethodArgumentNotValidException.class})
-    public ResponseEntity<ApiErrorResponse> handleBadRequest(
-            Exception exception,
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiErrorResponse> handleValidation(
+            MethodArgumentNotValidException exception,
             HttpServletRequest request) {
-        String message = exception instanceof MethodArgumentNotValidException methodArgumentNotValidException
-                ? methodArgumentNotValidException.getBindingResult()
-                        .getFieldErrors()
-                        .stream()
-                        .map(this::formatFieldError)
-                        .collect(Collectors.joining("; "))
-                : exception.getMessage();
+        String message = exception.getBindingResult()
+                .getFieldErrors()
+                .stream()
+                .map(this::formatFieldError)
+                .collect(Collectors.joining("; "));
 
-        logger.warn("Solicitud invalida: {}", message);
+        logger.warn("Error de validacion: {}", message);
         return buildErrorResponse(HttpStatus.BAD_REQUEST, message, request.getRequestURI());
-    }
-
-    @ExceptionHandler(ExternalServiceException.class)
-    public ResponseEntity<ApiErrorResponse> handleExternalService(
-            ExternalServiceException exception,
-            HttpServletRequest request) {
-        logger.error("Error de comunicacion entre microservicios: {}", exception.getMessage());
-        return buildErrorResponse(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage(), request.getRequestURI());
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleGeneral(
             Exception exception,
             HttpServletRequest request) {
-        logger.error("Error inesperado en evento-service.", exception);
+        logger.error("Error inesperado en cotizacion-service.", exception);
         return buildErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR,
-                "Ocurrio un error interno en el servicio de eventos.",
+                "Ocurrio un error interno en el servicio de cotizaciones.",
                 request.getRequestURI());
     }
 

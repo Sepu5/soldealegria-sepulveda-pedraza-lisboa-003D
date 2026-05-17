@@ -4,9 +4,10 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
-import com.soldealegria.catalogo_service.exception.ResourceNotFoundException;
 import com.soldealegria.catalogo_service.model.Minuta;
 import com.soldealegria.catalogo_service.repository.MinutaRepository;
 
@@ -31,7 +32,9 @@ public class MinutaService {
         return minutaRepository.findById(id)
                 .orElseThrow(() -> {
                     logger.warn("Minuta con id {} no fue encontrada.", id);
-                    return new ResourceNotFoundException("Minuta con id " + id + " no fue encontrada.");
+                    return new ResponseStatusException(
+                            HttpStatus.NOT_FOUND,
+                            "Minuta con id " + id + " no fue encontrada.");
                 });
     }
 
