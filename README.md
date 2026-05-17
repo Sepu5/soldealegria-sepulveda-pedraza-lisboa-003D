@@ -2,7 +2,7 @@
 
 Backend desarrollado para la Evaluacion Parcial 2 de Desarrollo FullStack 1. El caso elegido fue una empresa de eventos infantiles que necesita ordenar clientes, catalogo de servicios, eventos, cotizaciones y personal operativo.
 
-La solucion se trabajo con microservicios en Spring Boot, persistencia real en PostgreSQL/Supabase y un API Gateway para consumir todo desde una entrada comun. Para esta entrega dejamos implementados los servicios principales pedidos para la experiencia 2. La base de datos esta modelada con algunas tablas auxiliares que quedan preparadas para una version siguiente, aunque no todas tienen endpoints propios en esta etapa.
+La solucion se trabajo con microservicios en Spring Boot, persistencia real en PostgreSQL/Supabase y un API Gateway para consumir todo desde una entrada comun. En esta version dejamos implementados los servicios principales pedidos para la experiencia 2. La base de datos esta modelada con algunas tablas auxiliares que quedan preparadas para una version siguiente, aunque no todas tienen endpoints propios en esta etapa.
 
 ## Integrantes
 
@@ -223,7 +223,7 @@ erDiagram
     PERSONAL ||--o{ ASIGNACION_PERSONAL : participa
 ```
 
-Tablas con endpoint activo en esta entrega:
+Tablas con endpoint activo en esta version:
 
 - `cliente`
 - `producto`
@@ -257,7 +257,7 @@ Controller -> Service -> Repository -> Model
 - `Repository`: usa `JpaRepository` para acceder a la base de datos.
 - `Model`: contiene las entidades JPA mapeadas a las tablas.
 
-Esta separacion se dejo asi para que el proyecto sea mas facil de explicar, mantener y modificar durante la defensa.
+Esta separacion ayuda a mantener el codigo mas ordenado y a que cada capa tenga una responsabilidad clara.
 
 ## Variables de entorno
 
@@ -389,7 +389,7 @@ Validaciones usadas en las entidades:
 - `@Positive`
 - `@PositiveOrZero`
 
-En esta version se validan entidades directamente. No se separaron DTOs porque para el alcance de la entrega se priorizo dejar los CRUD principales funcionando y faciles de probar.
+En esta version se validan entidades directamente. No se separaron DTOs porque para el alcance actual se priorizo dejar los CRUD principales funcionando y faciles de probar.
 
 ## Manejo de errores y logs
 
@@ -547,34 +547,13 @@ Notas para las pruebas:
 - Si un insert falla, PostgreSQL igual puede avanzar la secuencia del id. Eso es normal.
 - El gateway sirve para probar todo desde `localhost:8080`, pero tambien se puede probar cada servicio directo por su puerto.
 
-## GitHub y entrega
-
-El repositorio contiene el codigo fuente, configuraciones y documentacion necesaria para ejecutar el proyecto. Se dejo un `.gitignore` para no subir carpetas generadas como `target/`, caches locales, archivos temporales, logs ni credenciales.
-
-Para la entrega es importante no subir claves reales de Supabase ni datos sensibles. Las credenciales se deben cargar como variables de entorno en la maquina donde se ejecuten las pruebas.
-
-## Notas para la defensa tecnica
-
-Puntos que conviene tener claros para explicar:
-
-- Que hace cada microservicio y en que puerto corre.
-- Como funciona el patron `Controller -> Service -> Repository -> Model`.
-- Como se conecta cada servicio a Supabase usando JPA/Hibernate.
-- Como se usan los comandos Maven para ejecutar o compilar.
-- Como se prueban los CRUD en Postman.
-- Como funciona el gateway y por que permite centralizar el consumo.
-- Como `evento-service` valida clientes con `WebClient`.
-- Como `cotizacion-service` valida eventos y calcula el total.
-- Donde estan las validaciones, errores y logs.
-- Que tablas son parte de la API activa y cuales quedaron solo modeladas para una siguiente version.
-
 ## Mejoras futuras
 
-Para una siguiente etapa se podria agregar:
+A futuro se podria implementar:
 
 - autenticacion y roles;
 - DTOs separados para entrada y salida;
-- endpoints para tablas auxiliares;
+- endpoints para las tablas auxiliares;
 - calculo mas completo de insumos y personal;
 - generacion de PDF para cotizaciones;
 - agenda avanzada de eventos;
