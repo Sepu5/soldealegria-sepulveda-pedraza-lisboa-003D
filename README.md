@@ -1,25 +1,14 @@
 # Sol de Alegria Eventos
 
-Proyecto backend hecho para la Evaluacion Parcial 2 de Desarrollo FullStack 1. La idea fue dejar una base funcional para gestionar eventos infantiles usando microservicios, CRUD REST, persistencia real en Supabase y un API Gateway para centralizar el acceso. La base de datos real que estamos usando es un poco mas amplia que la API de esta entrega, pero en esta version nos enfocamos en dejar bien resueltos los recursos principales que pedia la evaluacion.
+Backend desarrollado para la Evaluacion Parcial 2 de Desarrollo FullStack 1. El caso elegido fue una empresa de eventos infantiles que necesita ordenar clientes, catalogo de servicios, eventos, cotizaciones y personal operativo.
+
+La solucion se trabajo con microservicios en Spring Boot, persistencia real en PostgreSQL/Supabase y un API Gateway para consumir todo desde una entrada comun. Para esta entrega dejamos implementados los servicios principales pedidos para la experiencia 2. La base de datos esta modelada con algunas tablas auxiliares que quedan preparadas para una version siguiente, aunque no todas tienen endpoints propios en esta etapa.
 
 ## Integrantes
 
 - Franco Sepulveda
 - Camilo Pedraza
 - Brandon Lisboa
-
-## Que tiene implementado el proyecto
-
-El sistema esta dividido en cinco microservicios principales y un `gateway-service`. Cada servicio trabaja sobre un recurso principal o un grupo de recursos relacionados. Aunque el modelo relacional en Supabase incluye tablas auxiliares y mas restricciones, en esta entrega dejamos activa la parte central del sistema.
-
-| Servicio | Puerto | Recurso principal | Endpoint directo | Endpoint por gateway | Nota |
-|---|---:|---|---|---|---|
-| `cliente-service` | `8081` | `Cliente` | `http://localhost:8081/clientes` | `http://localhost:8080/api/clientes` | CRUD de clientes |
-| `catalogo-service` | `8082` | `Producto`, `Insumo`, `Minuta`, `Tematica`, `PackServicio` | `http://localhost:8082/productos`<br>`http://localhost:8082/insumos`<br>`http://localhost:8082/minutas`<br>`http://localhost:8082/tematicas`<br>`http://localhost:8082/packs` | `http://localhost:8080/api/productos`<br>`http://localhost:8080/api/insumos`<br>`http://localhost:8080/api/minutas`<br>`http://localhost:8080/api/tematicas`<br>`http://localhost:8080/api/packs` | CRUD de catalogo |
-| `evento-service` | `8083` | `Evento` | `http://localhost:8083/eventos` | `http://localhost:8080/api/eventos` | Valida clientes con `WebClient` antes de guardar |
-| `cotizacion-service` | `8084` | `Cotizacion` | `http://localhost:8084/cotizaciones` | `http://localhost:8080/api/cotizaciones` | Valida eventos con `WebClient` y calcula el total |
-| `personal-service` | `8085` | `Personal` | `http://localhost:8085/personal` | `http://localhost:8080/api/personal` | CRUD de personal operativo |
-| `gateway-service` | `8080` | API Gateway | `http://localhost:8080/api/...` | `http://localhost:8080/api/...` | Centraliza el consumo de la API |
 
 ## Tecnologias usadas
 
@@ -37,9 +26,49 @@ El sistema esta dividido en cinco microservicios principales y un `gateway-servi
 - Git y GitHub
 - SLF4J para logs
 
-## Base de datos
+## Arquitectura de microservicios
 
-Se usa PostgreSQL en Supabase. Todos los servicios ocupan la misma base, pero separados por schemas para mantener mejor el orden del proyecto:
+El proyecto esta dividido en cinco microservicios principales y un gateway. Cada microservicio tiene su propio puerto y trabaja sobre una parte del dominio.
+
+| Servicio | Puerto | Recurso principal | Endpoint directo | Endpoint por gateway |
+|---|---:|---|---|---|
+| `cliente-service` | `8081` | Clientes | `http://localhost:8081/clientes` | `http://localhost:8080/api/clientes` |
+| `catalogo-service` | `8082` | Productos, insumos, minutas, tematicas y packs | `http://localhost:8082/productos` | `http://localhost:8080/api/productos` |
+| `evento-service` | `8083` | Eventos | `http://localhost:8083/eventos` | `http://localhost:8080/api/eventos` |
+| `cotizacion-service` | `8084` | Cotizaciones | `http://localhost:8084/cotizaciones` | `http://localhost:8080/api/cotizaciones` |
+| `personal-service` | `8085` | Personal | `http://localhost:8085/personal` | `http://localhost:8080/api/personal` |
+| `gateway-service` | `8080` | Entrada comun de la API | `http://localhost:8080/api/...` | `http://localhost:8080/api/...` |
+
+Endpoints del catalogo:
+
+```text
+http://localhost:8082/productos      -> http://localhost:8080/api/productos
+http://localhost:8082/insumos        -> http://localhost:8080/api/insumos
+http://localhost:8082/minutas        -> http://localhost:8080/api/minutas
+http://localhost:8082/tematicas      -> http://localhost:8080/api/tematicas
+http://localhost:8082/packs          -> http://localhost:8080/api/packs
+```
+
+Flujo general:
+
+```text
+Postman
+  -> gateway-service
+      -> cliente-service
+      -> catalogo-service
+      -> evento-service
+      -> cotizacion-service
+      -> personal-service
+```
+
+Ademas, hay comunicacion entre microservicios usando `WebClient`:
+
+- `evento-service` consulta a `cliente-service` antes de guardar o actualizar un evento.
+- `cotizacion-service` consulta a `evento-service` antes de guardar o actualizar una cotizacion.
+
+## Modelo relacional
+
+La base de datos se hizo en PostgreSQL/Supabase. Se separo por schemas para que cada microservicio tenga su area mas ordenada:
 
 - `cliente_schema`
 - `catalogo_schema`
@@ -47,13 +76,154 @@ Se usa PostgreSQL en Supabase. Todos los servicios ocupan la misma base, pero se
 - `cotizacion_schema`
 - `personal_schema`
 
-El script base de la estructura esta en:
+El script SQL esta en:
 
 - [docs/ESTRUCTURA_BASE_DATOS.sql](docs/ESTRUCTURA_BASE_DATOS.sql)
 
-En la base real estamos trabajando con un modelo relacional mas completo, con relaciones, restricciones e indices pensados para sostener el flujo del negocio.
+Diagrama resumido del modelo relacional:
 
-Recursos principales usados por la API activa de esta entrega:
+```mermaid
+erDiagram
+    CLIENTE {
+        int id_cliente PK
+        varchar nombre_completo
+        varchar email
+        varchar telefono
+        varchar rut
+        varchar comuna
+        boolean activo
+    }
+
+    PRODUCTO {
+        int id_producto PK
+        varchar nombre
+        varchar descripcion
+        varchar categoria
+        int precio_unitario
+        boolean activo
+    }
+
+    INSUMO {
+        int id_insumo PK
+        varchar nombre
+        varchar unidad_medida
+        int costo_unitario
+        boolean activo
+    }
+
+    MINUTA {
+        int id_minuta PK
+        varchar nombre
+        varchar tipo_minuta
+        int precio_base
+        boolean activa
+    }
+
+    TEMATICA {
+        int id_tematica PK
+        varchar nombre
+        varchar descripcion
+        int costo_adicional
+        boolean activa
+    }
+
+    MINUTA_PRODUCTO {
+        int id_minuta_producto PK
+        int id_minuta FK
+        int id_producto FK
+        int cantidad
+    }
+
+    MINUTA_INSUMO {
+        int id_minuta_insumo PK
+        int id_minuta FK
+        int id_insumo FK
+        decimal cantidad
+    }
+
+    PACK_SERVICIO {
+        int id_pack PK
+        int id_minuta FK
+        int id_tematica FK
+        varchar nombre
+        varchar descripcion
+        int precio_base
+        boolean activo
+    }
+
+    EVENTO {
+        int id_evento PK
+        int id_cliente
+        int id_pack
+        date fecha_evento
+        time hora_inicio
+        int duracion_horas
+        varchar direccion
+        varchar comuna
+        int cantidad_adultos
+        int cantidad_ninos
+        varchar restricciones_alimentarias
+        varchar estado_evento
+    }
+
+    COTIZACION {
+        int id_cotizacion PK
+        int id_evento
+        int id_cliente
+        int subtotal
+        int costo_traslado
+        int costo_personal
+        int descuento
+        int total
+        varchar estado_cotizacion
+        timestamp fecha_generacion
+    }
+
+    DETALLE_COTIZACION {
+        int id_detalle PK
+        int id_cotizacion FK
+        varchar tipo_item
+        varchar nombre_item
+        int cantidad
+        int precio_unitario
+        int subtotal
+    }
+
+    PERSONAL {
+        int id_personal PK
+        varchar nombre_completo
+        varchar email
+        varchar telefono
+        varchar tipo_personal
+        int tarifa_base
+        boolean disponible
+        boolean activo
+    }
+
+    ASIGNACION_PERSONAL {
+        int id_asignacion PK
+        int id_evento
+        int id_personal FK
+        varchar rol_asignado
+        varchar estado_asignacion
+    }
+
+    MINUTA ||--o{ MINUTA_PRODUCTO : contiene
+    PRODUCTO ||--o{ MINUTA_PRODUCTO : se_usa_en
+    MINUTA ||--o{ MINUTA_INSUMO : requiere
+    INSUMO ||--o{ MINUTA_INSUMO : se_usa_en
+    MINUTA ||--o{ PACK_SERVICIO : forma
+    TEMATICA ||--o{ PACK_SERVICIO : decora
+    CLIENTE ||--o{ EVENTO : solicita
+    PACK_SERVICIO ||--o{ EVENTO : se_contrata_en
+    EVENTO ||--o{ COTIZACION : genera
+    CLIENTE ||--o{ COTIZACION : recibe
+    COTIZACION ||--o{ DETALLE_COTIZACION : detalla
+    EVENTO ||--o{ ASIGNACION_PERSONAL : necesita
+    PERSONAL ||--o{ ASIGNACION_PERSONAL : participa
+```
+
+Tablas con endpoint activo en esta entrega:
 
 - `cliente`
 - `producto`
@@ -65,31 +235,33 @@ Recursos principales usados por la API activa de esta entrega:
 - `cotizacion`
 - `personal`
 
-Tablas auxiliares que existen en el modelo relacional, pero que no forman parte de la API activa en esta version:
+Tablas que quedaron modeladas en la base, pero sin controlador propio por ahora:
 
 - `minuta_producto`
 - `minuta_insumo`
 - `detalle_cotizacion`
 - `asignacion_personal`
 
-La idea fue dejar estas tablas preparadas en la base para una etapa posterior, pero sin salirnos del alcance pedido para esta evaluacion.
+Como el proyecto esta separado en microservicios, algunas relaciones entre schemas se manejan guardando el id y validando desde la capa de servicio. Por ejemplo, `evento-service` valida el cliente con `WebClient`, y `cotizacion-service` valida el evento antes de guardar. Dentro del catalogo si quedaron relaciones directas con claves foraneas, como minuta, tematica y pack.
 
-## Estructura interna
+## Estructura interna del codigo
 
-Los microservicios siguen el patron:
+Los microservicios siguen una estructura simple:
 
 ```text
 Controller -> Service -> Repository -> Model
 ```
 
-- `Controller`: recibe las peticiones REST y retorna `ResponseEntity`.
-- `Service`: concentra la logica de negocio, validaciones, logs y la comunicacion entre microservicios.
-- `Repository`: acceso a datos usando `JpaRepository`.
-- `Model`: entidades JPA mapeadas a la base de datos.
+- `Controller`: recibe las peticiones REST y responde con `ResponseEntity`.
+- `Service`: concentra la logica de negocio, validaciones, calculos, logs y llamadas con `WebClient`.
+- `Repository`: usa `JpaRepository` para acceder a la base de datos.
+- `Model`: contiene las entidades JPA mapeadas a las tablas.
+
+Esta separacion se dejo asi para que el proyecto sea mas facil de explicar, mantener y modificar durante la defensa.
 
 ## Variables de entorno
 
-Antes de levantar los servicios, en PowerShell hay que definir estas variables:
+Antes de levantar los servicios hay que definir las variables de la base de datos. Se recomienda hacerlo en PowerShell y no subir claves reales al repositorio.
 
 ```powershell
 $env:DB_URL='jdbc:postgresql://HOST_SUPABASE:5432/postgres?sslmode=require'
@@ -99,9 +271,13 @@ $env:CLIENTE_SERVICE_URL='http://localhost:8081'
 $env:EVENTO_SERVICE_URL='http://localhost:8083'
 ```
 
-No se deben subir credenciales reales al repositorio. Si se abre otra terminal, estas variables hay que cargarlas de nuevo en esa misma sesion.
+Si se abre otra terminal, esas variables se deben volver a cargar en esa misma terminal antes de ejecutar el servicio.
 
-## Orden recomendado de ejecucion
+## Ejecucion con Maven
+
+Cada microservicio tiene su propio `pom.xml` con sus dependencias. En la mayoria se usa el wrapper `mvnw.cmd`, y en el gateway se reutiliza el wrapper de `cliente-service` porque ese modulo no trae uno propio.
+
+Orden recomendado:
 
 1. `cliente-service`
 2. `catalogo-service`
@@ -110,37 +286,7 @@ No se deben subir credenciales reales al repositorio. Si se abre otra terminal, 
 5. `personal-service`
 6. `gateway-service`
 
-## Compilacion
-
-Para los cinco microservicios principales se puede usar su propio wrapper:
-
-```powershell
-cd cliente-service
-.\mvnw.cmd clean install
-
-cd ..\catalogo-service
-.\mvnw.cmd clean install
-
-cd ..\evento-service
-.\mvnw.cmd clean install
-
-cd ..\cotizacion-service
-.\mvnw.cmd clean install
-
-cd ..\personal-service
-.\mvnw.cmd clean install
-```
-
-`gateway-service` no trae `mvnw.cmd`, asi que se compila con el wrapper de `cliente-service`:
-
-```powershell
-cd ..\gateway-service
-..\cliente-service\mvnw.cmd -f pom.xml clean install
-```
-
-## Ejecucion
-
-Lo mas comodo es levantar cada servicio en una terminal distinta para ir viendo los logs.
+Cada servicio queda corriendo en su terminal, por eso lo mas comodo es abrir una terminal por servicio.
 
 ```powershell
 cd cliente-service
@@ -167,38 +313,75 @@ cd personal-service
 .\mvnw.cmd spring-boot:run
 ```
 
+El `gateway-service` no trae wrapper propio, asi que se ejecuta usando el wrapper de `cliente-service`:
+
 ```powershell
 cd gateway-service
 ..\cliente-service\mvnw.cmd -f pom.xml spring-boot:run
 ```
 
-## CRUD disponible
+Para compilar, se puede usar:
 
-Todos los recursos principales implementan este esquema:
-
-```text
-GET    /recurso
-GET    /recurso/{id}
-POST   /recurso
-PUT    /recurso/{id}
-DELETE /recurso/{id}
+```powershell
+.\mvnw.cmd clean install
 ```
 
-Esto aplica solo a los recursos principales expuestos por la API:
+En el gateway:
 
-- `clientes`
-- `productos`
-- `insumos`
-- `minutas`
-- `tematicas`
-- `packs`
-- `eventos`
-- `cotizaciones`
-- `personal`
+```powershell
+..\cliente-service\mvnw.cmd -f pom.xml clean install
+```
 
-## Validaciones
+## CRUD disponible
 
-Se usan validaciones con Bean Validation directamente en los modelos. Entre las anotaciones usadas estan:
+Todos los recursos principales usan el mismo esquema:
+
+```text
+GET     /recurso
+GET     /recurso/{id}
+POST    /recurso
+PUT     /recurso/{id}
+DELETE  /recurso/{id}
+```
+
+Por gateway se usa `/api` antes del recurso:
+
+```text
+GET     http://localhost:8080/api/clientes
+GET     http://localhost:8080/api/clientes/1
+POST    http://localhost:8080/api/clientes
+PUT     http://localhost:8080/api/clientes/1
+DELETE  http://localhost:8080/api/clientes/1
+```
+
+Recursos disponibles por gateway:
+
+```text
+/api/clientes
+/api/productos
+/api/insumos
+/api/minutas
+/api/tematicas
+/api/packs
+/api/eventos
+/api/cotizaciones
+/api/personal
+```
+
+Las respuestas se entregan como JSON y los controladores usan `ResponseEntity` para devolver el codigo HTTP que corresponde.
+
+## Reglas de negocio y validaciones
+
+Reglas que se dejaron implementadas:
+
+- No se puede crear o actualizar un evento si el cliente asociado no existe.
+- No se puede crear o actualizar una cotizacion si el evento asociado no existe.
+- El total de la cotizacion se calcula en el servicio con la formula `subtotal + costoTraslado + costoPersonal - descuento`.
+- Los montos no pueden ser negativos.
+- Los packs se relacionan con una minuta y una tematica.
+- Algunos valores por defecto se completan automaticamente, por ejemplo `activo`, `disponible`, `estadoEvento`, `estadoCotizacion` y `fechaGeneracion`.
+
+Validaciones usadas en las entidades:
 
 - `@NotBlank`
 - `@NotNull`
@@ -206,13 +389,11 @@ Se usan validaciones con Bean Validation directamente en los modelos. Entre las 
 - `@Positive`
 - `@PositiveOrZero`
 
-Con eso se controlan campos obligatorios, ids validos, emails con formato correcto y montos que no deben ser negativos. Algunas restricciones mas finas quedaron tambien respaldadas desde la base de datos real.
+En esta version se validan entidades directamente. No se separaron DTOs porque para el alcance de la entrega se priorizo dejar los CRUD principales funcionando y faciles de probar.
 
-## Manejo de errores
+## Manejo de errores y logs
 
-El proyecto usa `@ControllerAdvice` para centralizar las respuestas de error y mantener un formato coherente entre servicios.
-
-Codigos HTTP que se ocupan en la API:
+Cada microservicio tiene manejo centralizado de errores con `@ControllerAdvice`. Las respuestas usan codigos HTTP segun el caso:
 
 - `200 OK`
 - `201 Created`
@@ -222,51 +403,27 @@ Codigos HTTP que se ocupan en la API:
 - `503 Service Unavailable`
 - `500 Internal Server Error`
 
-## Logs
+Tambien se agregaron logs con SLF4J en la capa de servicio para dejar trazabilidad de:
 
-Se usan logs con SLF4J principalmente en la capa `Service`. Los dejamos para registrar:
-
-- listados y busquedas por id
-- creacion, actualizacion y eliminacion
-- validaciones entre microservicios
-- errores de comunicacion
-- errores inesperados
-
-## Reglas de negocio implementadas
-
-1. No se puede crear un evento si el cliente asociado no existe.
-2. No se puede actualizar un evento con un cliente inexistente.
-3. No se puede crear una cotizacion si el evento asociado no existe.
-4. No se puede actualizar una cotizacion con un evento inexistente.
-5. El total de la cotizacion se calcula automaticamente con la formula `subtotal + costoTraslado + costoPersonal - descuento`.
-6. Los montos no pueden ser negativos.
-7. Los packs se relacionan con una minuta y una tematica.
-8. Los estados validos de cotizacion son `PENDIENTE`, `APROBADA`, `RECHAZADA` y `VENCIDA`.
-
-Ademas, en la base real hay algunos campos con valores cerrados. Un caso practico es `tipoPersonal`, donde para pruebas conviene usar valores compatibles con la BD como `ANIMADOR`, `CHEF`, `MOZO`, `COORDINADOR` o `APOYO`.
+- listados y busquedas por id;
+- creacion, actualizacion y eliminacion;
+- validaciones entre microservicios;
+- errores de comunicacion;
+- errores inesperados.
 
 ## Pruebas en Postman
 
-Durante las pruebas se reviso:
+Para probar el flujo completo conviene seguir este orden:
 
-- CRUD de clientes
-- CRUD de catalogo
-- CRUD de eventos
-- CRUD de cotizaciones
-- CRUD de personal
-- consumo por rutas directas
-- consumo por rutas del gateway
-- validaciones con Bean Validation
-- errores por ids inexistentes
-- persistencia real en Supabase
+1. Crear un cliente.
+2. Crear una minuta.
+3. Crear una tematica.
+4. Crear un pack usando `idMinuta` e `idTematica`.
+5. Crear un evento usando `idCliente` e `idPack`.
+6. Crear una cotizacion usando `idEvento` e `idCliente`.
+7. Crear personal.
 
-Las pruebas de esta entrega se centraron en los recursos principales. No se levantaron endpoints separados para las tablas auxiliares del modelo relacional.
-
-## Ejemplos JSON
-
-Los siguientes ejemplos estan pensados para probar la API activa y para no chocar con las restricciones principales de la base actual.
-
-Cliente:
+### Cliente
 
 ```json
 {
@@ -279,7 +436,7 @@ Cliente:
 }
 ```
 
-Producto:
+### Producto
 
 ```json
 {
@@ -291,7 +448,7 @@ Producto:
 }
 ```
 
-Insumo:
+### Insumo
 
 ```json
 {
@@ -302,7 +459,7 @@ Insumo:
 }
 ```
 
-Minuta:
+### Minuta
 
 ```json
 {
@@ -313,7 +470,7 @@ Minuta:
 }
 ```
 
-Tematica:
+### Tematica
 
 ```json
 {
@@ -324,7 +481,7 @@ Tematica:
 }
 ```
 
-PackServicio:
+### PackServicio
 
 ```json
 {
@@ -337,7 +494,7 @@ PackServicio:
 }
 ```
 
-Evento:
+### Evento
 
 ```json
 {
@@ -355,7 +512,7 @@ Evento:
 }
 ```
 
-Cotizacion:
+### Cotizacion
 
 ```json
 {
@@ -369,7 +526,7 @@ Cotizacion:
 }
 ```
 
-Personal:
+### Personal
 
 ```json
 {
@@ -383,31 +540,42 @@ Personal:
 }
 ```
 
-## Notas practicas
+Notas para las pruebas:
 
-- Si se prueba varias veces contra Supabase, conviene cambiar correos para no chocar con registros anteriores.
-- En `evento` y `cotizacion` hay que usar ids existentes.
-- Si un id queda con saltos, no es un problema: PostgreSQL sigue avanzando la secuencia aunque un insert falle.
-- El gateway centraliza la entrada, pero tambien se puede probar cada servicio por su ruta directa.
-- Aunque la base real contempla mas tablas y restricciones, en esta entrega nos concentramos en los endpoints principales solicitados.
+- Si se prueba varias veces, conviene cambiar el correo del cliente para no chocar con el `UNIQUE`.
+- En `evento` y `cotizacion` hay que usar ids que existan.
+- Si un insert falla, PostgreSQL igual puede avanzar la secuencia del id. Eso es normal.
+- El gateway sirve para probar todo desde `localhost:8080`, pero tambien se puede probar cada servicio directo por su puerto.
 
-## Requisitos del repositorio
+## GitHub y entrega
 
-El repo deberia subir solo codigo fuente, configuracion y documentacion util. El `.gitignore` de la raiz ya deja fuera artefactos como `target/`, caches locales, archivos del IDE, logs y archivos temporales. Tambien es importante no subir credenciales reales ni datos sensibles.
+El repositorio contiene el codigo fuente, configuraciones y documentacion necesaria para ejecutar el proyecto. Se dejo un `.gitignore` para no subir carpetas generadas como `target/`, caches locales, archivos temporales, logs ni credenciales.
 
-## Consideraciones para una siguiente version
+Para la entrega es importante no subir claves reales de Supabase ni datos sensibles. Las credenciales se deben cargar como variables de entorno en la maquina donde se ejecuten las pruebas.
 
-Esta version esta enfocada en la Experiencia 2 y en lo solicitado para la evaluacion. A futuro se podria seguir con:
+## Notas para la defensa tecnica
 
-- autenticacion y roles
-- DTOs separados
-- API para tablas auxiliares
-- calculo mas avanzado de insumos y personal
-- notificaciones
-- generacion de PDF
-- inventario en tiempo real
-- agenda avanzada
+Puntos que conviene tener claros para explicar:
 
-## Resumen para defensa tecnica
+- Que hace cada microservicio y en que puerto corre.
+- Como funciona el patron `Controller -> Service -> Repository -> Model`.
+- Como se conecta cada servicio a Supabase usando JPA/Hibernate.
+- Como se usan los comandos Maven para ejecutar o compilar.
+- Como se prueban los CRUD en Postman.
+- Como funciona el gateway y por que permite centralizar el consumo.
+- Como `evento-service` valida clientes con `WebClient`.
+- Como `cotizacion-service` valida eventos y calcula el total.
+- Donde estan las validaciones, errores y logs.
+- Que tablas son parte de la API activa y cuales quedaron solo modeladas para una siguiente version.
 
-El sistema esta dividido en cinco microservicios principales y un API Gateway. Cada microservicio tiene estructura Controller-Service-Repository, usa JPA para persistir datos en Supabase y expone endpoints REST con CRUD completo. Ademas, usamos validaciones con Bean Validation, logs con SLF4J y manejo centralizado de errores con ControllerAdvice. La comunicacion entre microservicios se hace con WebClient: evento-service valida clientes y cotizacion-service valida eventos antes de guardar informacion.
+## Mejoras futuras
+
+Para una siguiente etapa se podria agregar:
+
+- autenticacion y roles;
+- DTOs separados para entrada y salida;
+- endpoints para tablas auxiliares;
+- calculo mas completo de insumos y personal;
+- generacion de PDF para cotizaciones;
+- agenda avanzada de eventos;
+- notificaciones.
