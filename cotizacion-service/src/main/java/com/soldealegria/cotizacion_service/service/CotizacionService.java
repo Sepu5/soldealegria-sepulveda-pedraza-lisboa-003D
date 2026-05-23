@@ -47,7 +47,7 @@ public class CotizacionService {
     }
 
     public Cotizacion guardar(Cotizacion cotizacion) {
-        validarEventoExistente(cotizacion.getIdEvento());
+        validarEventoCliente(cotizacion.getIdEvento(), cotizacion.getIdCliente());
         cotizacion.setTotal(calcularTotal(cotizacion));
         cotizacion.setFechaGeneracion(
                 cotizacion.getFechaGeneracion() != null ? cotizacion.getFechaGeneracion() : LocalDateTime.now());
@@ -58,7 +58,7 @@ public class CotizacionService {
 
     public Cotizacion actualizar(Long id, Cotizacion cotizacionActualizada) {
         Cotizacion cotizacionExistente = obtenerPorId(id);
-        validarEventoExistente(cotizacionActualizada.getIdEvento());
+        validarEventoCliente(cotizacionActualizada.getIdEvento(), cotizacionActualizada.getIdCliente());
 
         cotizacionExistente.setIdEvento(cotizacionActualizada.getIdEvento());
         cotizacionExistente.setIdCliente(cotizacionActualizada.getIdCliente());
@@ -83,17 +83,28 @@ public class CotizacionService {
         cotizacionRepository.delete(cotizacion);
     }
 
-    private void validarEventoExistente(Long idEvento) {
-        logger.info("Validando existencia del evento {} en evento-service.", idEvento);
+    private void validarEventoCliente(Long idEvento, Long idCliente) {
+        logger.info("Validando evento {} y cliente {} en evento-service.", idEvento, idCliente);
         try {
-            webClientBuilder
+            EventoResumen evento = webClientBuilder
                     .baseUrl(eventoServiceBaseUrl)
                     .build()
                     .get()
                     .uri("/eventos/{id}", idEvento)
                     .retrieve()
-                    .toBodilessEntity()
+                    .bodyToMono(EventoResumen.class)
                     .block();
+
+            if (evento == null || !java.util.Objects.equals(idCliente, evento.getIdCliente())) {
+                logger.warn(
+                        "La cotizacion usa cliente {}, pero el evento {} pertenece al cliente {}.",
+                        idCliente,
+                        idEvento,
+                        evento != null ? evento.getIdCliente() : null);
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "El cliente de la cotizacion no coincide con el cliente del evento.");
+            }
         } catch (WebClientResponseException.NotFound exception) {
             logger.warn("El evento con id {} no existe.", idEvento);
             throw new ResponseStatusException(
@@ -104,6 +115,8 @@ public class CotizacionService {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "No fue posible validar el evento en evento-service.");
+        } catch (ResponseStatusException exception) {
+            throw exception;
         } catch (Exception exception) {
             logger.error("evento-service no esta disponible para validar el evento {}.", idEvento, exception);
             throw new ResponseStatusException(
@@ -121,5 +134,27 @@ public class CotizacionService {
 
     private int safeValue(Integer value) {
         return value != null ? value : 0;
+    }
+
+    private static class EventoResumen {
+
+        private Long idEvento;
+        private Long idCliente;
+
+        public Long getIdEvento() {
+            return idEvento;
+        }
+
+        public void setIdEvento(Long idEvento) {
+            this.idEvento = idEvento;
+        }
+
+        public Long getIdCliente() {
+            return idCliente;
+        }
+
+        public void setIdCliente(Long idCliente) {
+            this.idCliente = idCliente;
+        }
     }
 }

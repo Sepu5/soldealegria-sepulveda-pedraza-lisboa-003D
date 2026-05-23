@@ -29,6 +29,9 @@ public class EventoService {
     @Value("${cliente.service.base-url}")
     private String clienteServiceBaseUrl;
 
+    @Value("${catalogo.service.base-url}")
+    private String catalogoServiceBaseUrl;
+
     public List<Evento> listar() {
         logger.info("Listando eventos.");
         return eventoRepository.findAll();
@@ -47,6 +50,7 @@ public class EventoService {
 
     public Evento guardar(Evento evento) {
         validarClienteExistente(evento.getIdCliente());
+        validarPackExistente(evento.getIdPack());
         logger.info("Creando evento para cliente {}.", evento.getIdCliente());
         return eventoRepository.save(evento);
     }
@@ -54,6 +58,7 @@ public class EventoService {
     public Evento actualizar(Long id, Evento eventoActualizado) {
         Evento eventoExistente = obtenerPorId(id);
         validarClienteExistente(eventoActualizado.getIdCliente());
+        validarPackExistente(eventoActualizado.getIdPack());
 
         eventoExistente.setIdCliente(eventoActualizado.getIdCliente());
         eventoExistente.setIdPack(eventoActualizado.getIdPack());
@@ -103,6 +108,35 @@ public class EventoService {
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     "cliente-service no esta disponible para validar clientes.");
+        }
+    }
+
+    private void validarPackExistente(Long idPack) {
+        logger.info("Validando existencia del pack {} en catalogo-service.", idPack);
+        try {
+            webClientBuilder
+                    .baseUrl(catalogoServiceBaseUrl)
+                    .build()
+                    .get()
+                    .uri("/packs/{id}", idPack)
+                    .retrieve()
+                    .toBodilessEntity()
+                    .block();
+        } catch (WebClientResponseException.NotFound exception) {
+            logger.warn("El pack con id {} no existe.", idPack);
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "El pack con id " + idPack + " no existe.");
+        } catch (WebClientResponseException exception) {
+            logger.error("Error al validar pack {}. Status {}.", idPack, exception.getStatusCode());
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "No fue posible validar el pack en catalogo-service.");
+        } catch (Exception exception) {
+            logger.error("catalogo-service no esta disponible para validar el pack {}.", idPack, exception);
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "catalogo-service no esta disponible para validar packs.");
         }
     }
 }
