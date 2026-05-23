@@ -15,7 +15,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "producto", schema = "catalogo_schema")
+@Table(name = "producto")
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

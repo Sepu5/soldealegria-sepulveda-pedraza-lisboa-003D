@@ -3,6 +3,7 @@ package com.soldealegria.catalogo_service.controller;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,11 +22,8 @@ import com.soldealegria.catalogo_service.service.ProductoService;
 @RequestMapping("/productos")
 public class ProductoController {
 
-    private final ProductoService productoService;
-
-    public ProductoController(ProductoService productoService) {
-        this.productoService = productoService;
-    }
+    @Autowired
+    private ProductoService productoService;
 
     @GetMapping
     public ResponseEntity<List<Producto>> listar() {

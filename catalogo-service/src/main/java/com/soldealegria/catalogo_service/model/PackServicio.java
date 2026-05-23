@@ -23,7 +23,7 @@ import lombok.NoArgsConstructor;
 import lombok.ToString;
 
 @Entity
-@Table(name = "pack_servicio", schema = "catalogo_schema")
+@Table(name = "pack_servicio")
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

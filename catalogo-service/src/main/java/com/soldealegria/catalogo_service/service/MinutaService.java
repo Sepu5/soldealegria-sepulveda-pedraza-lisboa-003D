@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -16,11 +17,8 @@ public class MinutaService {
 
     private static final Logger logger = LoggerFactory.getLogger(MinutaService.class);
 
-    private final MinutaRepository minutaRepository;
-
-    public MinutaService(MinutaRepository minutaRepository) {
-        this.minutaRepository = minutaRepository;
-    }
+    @Autowired
+    private MinutaRepository minutaRepository;
 
     public List<Minuta> listar() {
         logger.info("Listando minutas.");

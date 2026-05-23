@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -16,11 +17,8 @@ public class TematicaService {
 
     private static final Logger logger = LoggerFactory.getLogger(TematicaService.class);
 
-    private final TematicaRepository tematicaRepository;
-
-    public TematicaService(TematicaRepository tematicaRepository) {
-        this.tematicaRepository = tematicaRepository;
-    }
+    @Autowired
+    private TematicaRepository tematicaRepository;
 
     public List<Tematica> listar() {
         logger.info("Listando tematicas.");
