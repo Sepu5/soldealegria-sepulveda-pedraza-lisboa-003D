@@ -1,0 +1,268 @@
+
+-- phpMyAdmin SQL Dump 
+-- version 5.2.1 
+-- https://www.phpmyadmin.net/ 
+-- -- Servidor: 127.0.0.1 
+-- Versión del servidor: 10.4.32-MariaDB 
+-- Versión de PHP: 8.0.30 
+
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO"; 
+START TRANSACTION; 
+SET time_zone = "-03:00";
+
+
+
+-- =========================================================
+-- ELIMINAR BASES DE DATOS SI EXISTEN
+-- =========================================================
+
+DROP DATABASE IF EXISTS `db_catalogo_soldealegria`;
+DROP DATABASE IF EXISTS `db_cliente_soldealegria`;
+DROP DATABASE IF EXISTS `db_cotizacion_soldealegria`;
+DROP DATABASE IF EXISTS `db_evento_soldealegria`;
+DROP DATABASE IF EXISTS `db_personal_soldealegria`;
+
+
+
+-- =========================================================
+-- CONFIGURACION GENERAL
+-- =========================================================
+
+SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
+START TRANSACTION;
+SET time_zone = "-03:00";
+
+
+
+-- =========================================================
+-- BASE DE DATOS: db_catalogo_soldealegria
+-- =========================================================
+
+CREATE DATABASE `db_catalogo_soldealegria`;
+USE `db_catalogo_soldealegria`;
+
+
+
+CREATE TABLE `packservicio` (
+  `idPack` INT NOT NULL AUTO_INCREMENT,
+  `idMinuta` INT NOT NULL,
+  `idTematica` INT NOT NULL,
+  `nombre` VARCHAR(50) NOT NULL,
+  `descripcion` VARCHAR(255) NOT NULL,
+  `precioBase` DECIMAL(10,2) NOT NULL,
+  `activo` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`idPack`)
+);
+
+
+
+CREATE TABLE `producto` (
+  `idProducto` INT NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(50) NOT NULL,
+  `descripcion` VARCHAR(255) NOT NULL,
+  `categoria` VARCHAR(50) NOT NULL,
+  `precioUnitario` DECIMAL(10,2) NOT NULL,
+  `activo` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`idProducto`)
+);
+
+
+
+CREATE TABLE `tematica` (
+  `idTematica` INT NOT NULL AUTO_INCREMENT,
+  `nombre` VARCHAR(50) NOT NULL,
+  `descripcion` VARCHAR(255) NOT NULL,
+  `costoAdicional` DECIMAL(10,2) NOT NULL,
+  `activa` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`idTematica`)
+);
+
+
+
+INSERT INTO `tematica`
+(`nombre`, `descripcion`, `costoAdicional`, `activa`)
+VALUES
+('Cumpleaños Infantil', 'Decoracion infantil completa', 50000.00, 1),
+('Matrimonio', 'Ambientacion elegante para bodas', 120000.00, 1),
+('Fiesta Retro', 'Decoracion estilo 80s y 90s', 70000.00, 1);
+
+
+
+INSERT INTO `producto`
+(`nombre`, `descripcion`, `categoria`, `precioUnitario`, `activo`)
+VALUES
+('Coca Cola 1.5L', 'Bebida gaseosa', 'Bebidas', 3500.00, 1),
+('Pizza Familiar', 'Pizza pepperoni familiar', 'Comida', 12000.00, 1),
+('Torta Chocolate', 'Torta premium chocolate', 'Postres', 18000.00, 1);
+
+
+
+INSERT INTO `packservicio`
+(`idMinuta`, `idTematica`, `nombre`, `descripcion`, `precioBase`, `activo`)
+VALUES
+(1, 1, 'Pack Infantil Basico', 'Incluye decoracion y comida infantil', 150000.00, 1),
+(2, 2, 'Pack Matrimonio Premium', 'Servicio premium completo', 650000.00, 1),
+(3, 3, 'Pack Retro Party', 'Incluye musica y decoracion retro', 250000.00, 1);
+
+
+
+
+-- =========================================================
+-- BASE DE DATOS: db_cliente_soldealegria
+-- =========================================================
+
+CREATE DATABASE `db_cliente_soldealegria`;
+USE `db_cliente_soldealegria`;
+
+
+
+CREATE TABLE `cliente` (
+  `idCliente` INT NOT NULL AUTO_INCREMENT,
+  `nombreCompleto` VARCHAR(100) NOT NULL,
+  `email` VARCHAR(50) NOT NULL,
+  `telefono` VARCHAR(12) NOT NULL,
+  `rut` VARCHAR(10) NOT NULL,
+  `comuna` VARCHAR(100) NOT NULL,
+  `activo` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`idCliente`),
+  UNIQUE KEY `rut` (`rut`),
+  UNIQUE KEY `telefono` (`telefono`),
+  UNIQUE KEY `email` (`email`)
+);
+
+
+
+INSERT INTO `cliente`
+(`nombreCompleto`, `email`, `telefono`, `rut`, `comuna`, `activo`)
+VALUES
+('Juan Perez', 'juan@test.com', '912345678', '12345678-9', 'Santiago', 1),
+('Maria Gonzalez', 'maria@test.com', '923456789', '98765432-1', 'Maipu', 1),
+('Carlos Soto', 'carlos@test.com', '934567890', '11222333-4', 'Puente Alto', 1);
+
+
+
+
+-- =========================================================
+-- BASE DE DATOS: db_cotizacion_soldealegria
+-- =========================================================
+
+CREATE DATABASE `db_cotizacion_soldealegria`;
+USE `db_cotizacion_soldealegria`;
+
+
+
+CREATE TABLE `cotizacion` (
+  `idCotizacion` INT NOT NULL AUTO_INCREMENT,
+  `idEvento` INT NOT NULL,
+  `idCliente` INT NOT NULL,
+  `subtotal` DECIMAL(10,2) NOT NULL,
+  `costoTraslado` DECIMAL(10,2) NOT NULL,
+  `costoPersonal` DECIMAL(10,2) NOT NULL,
+  `descuento` DECIMAL(10,2) NOT NULL,
+  `total` DECIMAL(10,2) NOT NULL,
+  `estadoCotizacion` VARCHAR(100) NOT NULL,
+  PRIMARY KEY (`idCotizacion`)
+);
+
+
+
+INSERT INTO `cotizacion`
+(`idEvento`, `idCliente`, `subtotal`, `costoTraslado`,
+ `costoPersonal`, `descuento`, `total`, `estadoCotizacion`)
+VALUES
+(1, 1, 200000.00, 15000.00, 30000.00, 10000.00, 235000.00, 'PENDIENTE'),
+(2, 2, 500000.00, 25000.00, 50000.00, 20000.00, 555000.00, 'APROBADA'),
+(3, 3, 180000.00, 10000.00, 20000.00, 5000.00, 205000.00, 'RECHAZADA');
+
+
+
+
+-- =========================================================
+-- BASE DE DATOS: db_evento_soldealegria
+-- =========================================================
+
+CREATE DATABASE `db_evento_soldealegria`;
+USE `db_evento_soldealegria`;
+
+
+
+CREATE TABLE `evento` (
+  `idEvento` INT NOT NULL AUTO_INCREMENT,
+  `idCliente` INT NOT NULL,
+  `idPack` INT NOT NULL,
+  `fechaEvento` DATE NOT NULL,
+  `horaInicio` TIME NOT NULL,
+  `duracionHoras` INT NOT NULL,
+  `direccion` VARCHAR(255) NOT NULL,
+  `comuna` VARCHAR(100) NOT NULL,
+  `cantidadAdultos` INT NOT NULL,
+  `cantidadNinos` INT NOT NULL,
+  `restriccionesAlimentarias` TEXT NOT NULL,
+  `estadoEvento` VARCHAR(100) NOT NULL,
+  PRIMARY KEY (`idEvento`)
+);
+
+
+
+INSERT INTO `evento`
+(`idCliente`, `idPack`, `fechaEvento`, `horaInicio`,
+ `duracionHoras`, `direccion`, `comuna`,
+ `cantidadAdultos`, `cantidadNinos`,
+ `restriccionesAlimentarias`, `estadoEvento`)
+VALUES
+(1, 1, '2026-06-10', '18:00:00', 5,
+ 'Av. Providencia 1234', 'Providencia',
+ 20, 15, 'Sin mani', 'PROGRAMADO'),
+
+(2, 2, '2026-07-15', '20:00:00', 8,
+ 'Gran Avenida 456', 'San Miguel',
+ 80, 10, 'Vegetarianos', 'CONFIRMADO'),
+
+(3, 3, '2026-08-01', '17:00:00', 4,
+ 'Los Carrera 789', 'La Florida',
+ 30, 20, 'Sin gluten', 'PENDIENTE');
+
+
+
+
+-- =========================================================
+-- BASE DE DATOS: db_personal_soldealegria
+-- =========================================================
+
+CREATE DATABASE `db_personal_soldealegria`;
+USE `db_personal_soldealegria`;
+
+
+
+CREATE TABLE `personal` (
+  `idPersonal` INT NOT NULL AUTO_INCREMENT,
+  `nombreCompleto` VARCHAR(100) NOT NULL,
+  `email` VARCHAR(50) NOT NULL,
+  `telefono` VARCHAR(12) NOT NULL,
+  `tipoPersonal` VARCHAR(20) NOT NULL,
+  `tarifaBase` DECIMAL(10,2) NOT NULL,
+  `disponible` TINYINT(1) NOT NULL,
+  `activo` TINYINT(1) NOT NULL,
+  PRIMARY KEY (`idPersonal`),
+  UNIQUE KEY `telefono` (`telefono`),
+  UNIQUE KEY `email` (`email`)
+);
+
+
+
+INSERT INTO `personal`
+(`nombreCompleto`, `email`, `telefono`,
+ `tipoPersonal`, `tarifaBase`, `disponible`, `activo`)
+VALUES
+('Pedro Rojas', 'pedro@test.com', '955111111',
+ 'Garzon', 45000.00, 1, 1),
+
+('Ana Morales', 'ana@test.com', '955222222',
+ 'Chef', 85000.00, 1, 1),
+
+('Diego Herrera', 'diego@test.com', '955333333',
+ 'Animador', 60000.00, 0, 1);
+
+
+
+COMMIT;
