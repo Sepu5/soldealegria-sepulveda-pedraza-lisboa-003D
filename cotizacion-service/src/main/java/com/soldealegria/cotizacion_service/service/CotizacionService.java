@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,18 +21,14 @@ public class CotizacionService {
 
     private static final Logger logger = LoggerFactory.getLogger(CotizacionService.class);
 
-    private final CotizacionRepository cotizacionRepository;
-    private final WebClient.Builder webClientBuilder;
-    private final String eventoServiceBaseUrl;
+    @Autowired
+    private CotizacionRepository cotizacionRepository;
 
-    public CotizacionService(
-            CotizacionRepository cotizacionRepository,
-            WebClient.Builder webClientBuilder,
-            @Value("${evento.service.base-url}") String eventoServiceBaseUrl) {
-        this.cotizacionRepository = cotizacionRepository;
-        this.webClientBuilder = webClientBuilder;
-        this.eventoServiceBaseUrl = eventoServiceBaseUrl;
-    }
+    @Autowired
+    private WebClient.Builder webClientBuilder;
+
+    @Value("${evento.service.base-url}")
+    private String eventoServiceBaseUrl;
 
     public List<Cotizacion> listar() {
         logger.info("Listando cotizaciones.");

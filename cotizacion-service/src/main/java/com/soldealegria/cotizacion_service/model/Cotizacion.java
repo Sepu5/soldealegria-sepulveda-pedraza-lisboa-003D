@@ -18,7 +18,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "cotizacion", schema = "cotizacion_schema")
+@Table(name = "cotizacion")
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

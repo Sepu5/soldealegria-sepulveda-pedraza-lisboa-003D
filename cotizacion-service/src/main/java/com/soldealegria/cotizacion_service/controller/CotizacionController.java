@@ -3,6 +3,7 @@ package com.soldealegria.cotizacion_service.controller;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,11 +22,8 @@ import com.soldealegria.cotizacion_service.service.CotizacionService;
 @RequestMapping("/cotizaciones")
 public class CotizacionController {
 
-    private final CotizacionService cotizacionService;
-
-    public CotizacionController(CotizacionService cotizacionService) {
-        this.cotizacionService = cotizacionService;
-    }
+    @Autowired
+    private CotizacionService cotizacionService;
 
     @GetMapping
     public ResponseEntity<List<Cotizacion>> listar() {
