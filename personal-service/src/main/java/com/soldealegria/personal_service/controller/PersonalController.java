@@ -3,6 +3,7 @@ package com.soldealegria.personal_service.controller;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,11 +22,8 @@ import com.soldealegria.personal_service.service.PersonalService;
 @RequestMapping("/personal")
 public class PersonalController {
 
-    private final PersonalService personalService;
-
-    public PersonalController(PersonalService personalService) {
-        this.personalService = personalService;
-    }
+    @Autowired
+    private PersonalService personalService;
 
     @GetMapping
     public ResponseEntity<List<Personal>> listar() {
