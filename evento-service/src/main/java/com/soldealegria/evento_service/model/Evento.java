@@ -20,7 +20,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Entity
-@Table(name = "evento", schema = "evento_schema")
+@Table(name = "evento")
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

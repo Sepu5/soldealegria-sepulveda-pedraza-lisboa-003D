@@ -3,6 +3,7 @@ package com.soldealegria.evento_service.controller;
 import java.util.List;
 
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,11 +22,8 @@ import com.soldealegria.evento_service.service.EventoService;
 @RequestMapping("/eventos")
 public class EventoController {
 
-    private final EventoService eventoService;
-
-    public EventoController(EventoService eventoService) {
-        this.eventoService = eventoService;
-    }
+    @Autowired
+    private EventoService eventoService;
 
     @GetMapping
     public ResponseEntity<List<Evento>> listar() {

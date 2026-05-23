@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,18 +20,14 @@ public class EventoService {
 
     private static final Logger logger = LoggerFactory.getLogger(EventoService.class);
 
-    private final EventoRepository eventoRepository;
-    private final WebClient.Builder webClientBuilder;
-    private final String clienteServiceBaseUrl;
+    @Autowired
+    private EventoRepository eventoRepository;
 
-    public EventoService(
-            EventoRepository eventoRepository,
-            WebClient.Builder webClientBuilder,
-            @Value("${cliente.service.base-url}") String clienteServiceBaseUrl) {
-        this.eventoRepository = eventoRepository;
-        this.webClientBuilder = webClientBuilder;
-        this.clienteServiceBaseUrl = clienteServiceBaseUrl;
-    }
+    @Autowired
+    private WebClient.Builder webClientBuilder;
+
+    @Value("${cliente.service.base-url}")
+    private String clienteServiceBaseUrl;
 
     public List<Evento> listar() {
         logger.info("Listando eventos.");
