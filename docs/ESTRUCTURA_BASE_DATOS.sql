@@ -1,164 +1,241 @@
-CREATE SCHEMA IF NOT EXISTS cliente_schema;
-CREATE SCHEMA IF NOT EXISTS catalogo_schema;
-CREATE SCHEMA IF NOT EXISTS evento_schema;
-CREATE SCHEMA IF NOT EXISTS cotizacion_schema;
-CREATE SCHEMA IF NOT EXISTS personal_schema;
+-- =========================================================
+-- ELIMINAR BASES DE DATOS
+-- =========================================================
 
-CREATE TABLE cliente_schema.cliente (
-    id_cliente SERIAL PRIMARY KEY,
-    nombre_completo VARCHAR(150) NOT NULL,
-    email VARCHAR(150) NOT NULL UNIQUE,
-    telefono VARCHAR(30),
-    rut VARCHAR(20),
-    comuna VARCHAR(100),
-    activo BOOLEAN DEFAULT TRUE
-);
+DROP DATABASE IF EXISTS cliente_db;
+DROP DATABASE IF EXISTS catalogo_db;
+DROP DATABASE IF EXISTS evento_db;
+DROP DATABASE IF EXISTS cotizacion_db;
+DROP DATABASE IF EXISTS personal_db;
+DROP DATABASE IF EXISTS auth_db;
+DROP DATABASE IF EXISTS notificacion_db;
+DROP DATABASE IF EXISTS pdf_db;
+DROP DATABASE IF EXISTS inventario_db;
+DROP DATABASE IF EXISTS agenda_db;
 
-CREATE TABLE catalogo_schema.producto (
-    id_producto SERIAL PRIMARY KEY,
-    nombre VARCHAR(120) NOT NULL,
-    descripcion VARCHAR(255),
-    categoria VARCHAR(100),
-    precio_unitario INT NOT NULL,
-    activo BOOLEAN DEFAULT TRUE
-);
+-- =========================================================
+-- CREAR BASES DE DATOS
+-- =========================================================
 
-CREATE TABLE catalogo_schema.insumo (
-    id_insumo SERIAL PRIMARY KEY,
-    nombre VARCHAR(120) NOT NULL,
-    unidad_medida VARCHAR(50) NOT NULL,
-    costo_unitario INT NOT NULL,
-    activo BOOLEAN DEFAULT TRUE
-);
+CREATE DATABASE cliente_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE catalogo_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE evento_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE cotizacion_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE personal_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE auth_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE notificacion_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE pdf_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE inventario_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE agenda_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
-CREATE TABLE catalogo_schema.minuta (
-    id_minuta SERIAL PRIMARY KEY,
-    nombre VARCHAR(120) NOT NULL,
-    tipo_minuta VARCHAR(100),
-    precio_base INT NOT NULL,
-    activa BOOLEAN DEFAULT TRUE
-);
+-- =========================================================
+-- cliente-service -> cliente_db
+-- =========================================================
 
-CREATE TABLE catalogo_schema.tematica (
-    id_tematica SERIAL PRIMARY KEY,
-    nombre VARCHAR(120) NOT NULL,
-    descripcion VARCHAR(255),
-    costo_adicional INT DEFAULT 0,
-    activa BOOLEAN DEFAULT TRUE
-);
+USE cliente_db;
 
-CREATE TABLE catalogo_schema.minuta_producto (
-    id_minuta_producto SERIAL PRIMARY KEY,
-    id_minuta INT NOT NULL,
-    id_producto INT NOT NULL,
-    cantidad INT NOT NULL,
+CREATE TABLE cliente (
+  id_cliente BIGINT NOT NULL AUTO_INCREMENT,
+  nombre_completo VARCHAR(150) NOT NULL,
+  email VARCHAR(150) NOT NULL,
+  telefono VARCHAR(30),
+  rut VARCHAR(20),
+  comuna VARCHAR(100),
+  activo TINYINT(1) NOT NULL,
+  PRIMARY KEY (id_cliente),
+  UNIQUE KEY uk_cliente_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-    CONSTRAINT fk_minuta_producto_minuta
-        FOREIGN KEY (id_minuta)
-        REFERENCES catalogo_schema.minuta(id_minuta),
+-- =========================================================
+-- catalogo-service -> catalogo_db
+-- =========================================================
 
-    CONSTRAINT fk_minuta_producto_producto
-        FOREIGN KEY (id_producto)
-        REFERENCES catalogo_schema.producto(id_producto)
-);
+USE catalogo_db;
 
-CREATE TABLE catalogo_schema.minuta_insumo (
-    id_minuta_insumo SERIAL PRIMARY KEY,
-    id_minuta INT NOT NULL,
-    id_insumo INT NOT NULL,
-    cantidad DECIMAL(10,2) NOT NULL,
+CREATE TABLE minuta (
+  id_minuta BIGINT NOT NULL AUTO_INCREMENT,
+  nombre VARCHAR(120) NOT NULL,
+  tipo_minuta VARCHAR(100),
+  precio_base INT NOT NULL,
+  activa TINYINT(1) NOT NULL,
+  PRIMARY KEY (id_minuta)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-    CONSTRAINT fk_minuta_insumo_minuta
-        FOREIGN KEY (id_minuta)
-        REFERENCES catalogo_schema.minuta(id_minuta),
+CREATE TABLE tematica (
+  id_tematica BIGINT NOT NULL AUTO_INCREMENT,
+  nombre VARCHAR(120) NOT NULL,
+  descripcion VARCHAR(255),
+  costo_adicional INT NOT NULL,
+  activa TINYINT(1) NOT NULL,
+  PRIMARY KEY (id_tematica)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-    CONSTRAINT fk_minuta_insumo_insumo
-        FOREIGN KEY (id_insumo)
-        REFERENCES catalogo_schema.insumo(id_insumo)
-);
+CREATE TABLE producto (
+  id_producto BIGINT NOT NULL AUTO_INCREMENT,
+  nombre VARCHAR(120) NOT NULL,
+  descripcion VARCHAR(255),
+  categoria VARCHAR(100),
+  precio_unitario INT NOT NULL,
+  activo TINYINT(1) NOT NULL,
+  PRIMARY KEY (id_producto)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE catalogo_schema.pack_servicio (
-    id_pack SERIAL PRIMARY KEY,
-    id_minuta INT NOT NULL,
-    id_tematica INT NOT NULL,
-    nombre VARCHAR(120) NOT NULL,
-    descripcion VARCHAR(255),
-    precio_base INT NOT NULL,
-    activo BOOLEAN DEFAULT TRUE,
+CREATE TABLE insumo (
+  id_insumo BIGINT NOT NULL AUTO_INCREMENT,
+  nombre VARCHAR(120) NOT NULL,
+  unidad_medida VARCHAR(50) NOT NULL,
+  costo_unitario INT NOT NULL,
+  activo TINYINT(1) NOT NULL,
+  PRIMARY KEY (id_insumo)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-    CONSTRAINT fk_pack_minuta
-        FOREIGN KEY (id_minuta)
-        REFERENCES catalogo_schema.minuta(id_minuta),
+CREATE TABLE pack_servicio (
+  id_pack BIGINT NOT NULL AUTO_INCREMENT,
+  id_minuta BIGINT NOT NULL,
+  id_tematica BIGINT NOT NULL,
+  nombre VARCHAR(120) NOT NULL,
+  descripcion VARCHAR(255),
+  precio_base INT NOT NULL,
+  activo TINYINT(1) NOT NULL,
+  PRIMARY KEY (id_pack),
+  KEY idx_pack_minuta (id_minuta),
+  KEY idx_pack_tematica (id_tematica),
+  CONSTRAINT fk_pack_minuta FOREIGN KEY (id_minuta) REFERENCES minuta (id_minuta),
+  CONSTRAINT fk_pack_tematica FOREIGN KEY (id_tematica) REFERENCES tematica (id_tematica)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-    CONSTRAINT fk_pack_tematica
-        FOREIGN KEY (id_tematica)
-        REFERENCES catalogo_schema.tematica(id_tematica)
-);
+-- =========================================================
+-- evento-service -> evento_db
+-- Sin FK a cliente/catalogo porque son otras bases/microservicios
+-- =========================================================
 
-CREATE TABLE evento_schema.evento (
-    id_evento SERIAL PRIMARY KEY,
-    id_cliente INT NOT NULL,
-    id_pack INT NOT NULL,
-    fecha_evento DATE NOT NULL,
-    hora_inicio TIME NOT NULL,
-    duracion_horas INT NOT NULL,
-    direccion VARCHAR(200) NOT NULL,
-    comuna VARCHAR(100) NOT NULL,
-    cantidad_adultos INT DEFAULT 0,
-    cantidad_ninos INT DEFAULT 0,
-    restricciones_alimentarias VARCHAR(255),
-    estado_evento VARCHAR(50) DEFAULT 'PENDIENTE'
-);
+USE evento_db;
 
-CREATE TABLE cotizacion_schema.cotizacion (
-    id_cotizacion SERIAL PRIMARY KEY,
-    id_evento INT NOT NULL,
-    id_cliente INT NOT NULL,
-    subtotal INT NOT NULL,
-    costo_traslado INT DEFAULT 0,
-    costo_personal INT DEFAULT 0,
-    descuento INT DEFAULT 0,
-    total INT NOT NULL,
-    estado_cotizacion VARCHAR(50) DEFAULT 'PENDIENTE',
-    fecha_generacion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+CREATE TABLE evento (
+  id_evento BIGINT NOT NULL AUTO_INCREMENT,
+  id_cliente BIGINT NOT NULL,
+  id_pack BIGINT NOT NULL,
+  fecha_evento DATE NOT NULL,
+  hora_inicio TIME NOT NULL,
+  duracion_horas INT NOT NULL,
+  direccion VARCHAR(200) NOT NULL,
+  comuna VARCHAR(100) NOT NULL,
+  cantidad_adultos INT NOT NULL,
+  cantidad_ninos INT NOT NULL,
+  restricciones_alimentarias VARCHAR(255),
+  estado_evento VARCHAR(50) NOT NULL,
+  PRIMARY KEY (id_evento),
+  KEY idx_evento_cliente (id_cliente),
+  KEY idx_evento_pack (id_pack)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-    CONSTRAINT chk_cotizacion_estado
-        CHECK (estado_cotizacion IN ('PENDIENTE', 'APROBADA', 'RECHAZADA', 'VENCIDA'))
-);
+-- =========================================================
+-- cotizacion-service -> cotizacion_db
+-- Sin FK a evento/cliente porque son otras bases/microservicios
+-- =========================================================
 
-CREATE TABLE cotizacion_schema.detalle_cotizacion (
-    id_detalle SERIAL PRIMARY KEY,
-    id_cotizacion INT NOT NULL,
-    tipo_item VARCHAR(50) NOT NULL,
-    nombre_item VARCHAR(120) NOT NULL,
-    cantidad INT NOT NULL,
-    precio_unitario INT NOT NULL,
-    subtotal INT NOT NULL,
+USE cotizacion_db;
 
-    CONSTRAINT fk_detalle_cotizacion
-        FOREIGN KEY (id_cotizacion)
-        REFERENCES cotizacion_schema.cotizacion(id_cotizacion)
-);
+CREATE TABLE cotizacion (
+  id_cotizacion BIGINT NOT NULL AUTO_INCREMENT,
+  id_evento BIGINT NOT NULL,
+  id_cliente BIGINT NOT NULL,
+  subtotal INT NOT NULL,
+  costo_traslado INT NOT NULL,
+  costo_personal INT NOT NULL,
+  descuento INT NOT NULL,
+  total INT NOT NULL,
+  estado_cotizacion VARCHAR(50) NOT NULL,
+  fecha_generacion DATETIME(6),
+  PRIMARY KEY (id_cotizacion),
+  KEY idx_cotizacion_evento (id_evento),
+  KEY idx_cotizacion_cliente (id_cliente)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE personal_schema.personal (
-    id_personal SERIAL PRIMARY KEY,
-    nombre_completo VARCHAR(150) NOT NULL,
-    email VARCHAR(150),
-    telefono VARCHAR(30),
-    tipo_personal VARCHAR(50) NOT NULL,
-    tarifa_base INT NOT NULL,
-    disponible BOOLEAN DEFAULT TRUE,
-    activo BOOLEAN DEFAULT TRUE
-);
+-- =========================================================
+-- personal-service -> personal_db
+-- =========================================================
 
-CREATE TABLE personal_schema.asignacion_personal (
-    id_asignacion SERIAL PRIMARY KEY,
-    id_evento INT NOT NULL,
-    id_personal INT NOT NULL,
-    rol_asignado VARCHAR(50) NOT NULL,
-    estado_asignacion VARCHAR(50) DEFAULT 'ASIGNADO',
+USE personal_db;
 
-    CONSTRAINT fk_asignacion_personal
-        FOREIGN KEY (id_personal)
-        REFERENCES personal_schema.personal(id_personal)
-);
+CREATE TABLE personal (
+  id_personal BIGINT NOT NULL AUTO_INCREMENT,
+  nombre_completo VARCHAR(150) NOT NULL,
+  email VARCHAR(150),
+  telefono VARCHAR(30),
+  tipo_personal VARCHAR(50) NOT NULL,
+  tarifa_base INT NOT NULL,
+  disponible TINYINT(1) NOT NULL,
+  activo TINYINT(1) NOT NULL,
+  PRIMARY KEY (id_personal)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================================
+-- auth-service -> auth_db
+-- =========================================================
+
+USE auth_db;
+
+CREATE TABLE usuario (
+  id_usuario BIGINT NOT NULL AUTO_INCREMENT,
+  nombre VARCHAR(255),
+  correo VARCHAR(255),
+  password VARCHAR(255),
+  rol VARCHAR(255),
+  PRIMARY KEY (id_usuario)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================================
+-- notificacion-service -> notificacion_db
+-- =========================================================
+
+USE notificacion_db;
+
+CREATE TABLE notificacion (
+  id_notificacion BIGINT NOT NULL AUTO_INCREMENT,
+  destinatario VARCHAR(255),
+  mensaje VARCHAR(255),
+  estado VARCHAR(255),
+  PRIMARY KEY (id_notificacion)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================================
+-- pdf-service -> pdf_db
+-- =========================================================
+
+USE pdf_db;
+
+CREATE TABLE documento_pdf (
+  id_documento BIGINT NOT NULL AUTO_INCREMENT,
+  nombre_archivo VARCHAR(255),
+  tipo_documento VARCHAR(255),
+  PRIMARY KEY (id_documento)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================================
+-- inventario-service -> inventario_db
+-- =========================================================
+
+USE inventario_db;
+
+CREATE TABLE inventario (
+  id_inventario BIGINT NOT NULL AUTO_INCREMENT,
+  nombre_producto VARCHAR(255),
+  stock INT,
+  stock_minimo INT,
+  PRIMARY KEY (id_inventario)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- =========================================================
+-- agenda-service -> agenda_db
+-- =========================================================
+
+USE agenda_db;
+
+CREATE TABLE agenda (
+  id_agenda BIGINT NOT NULL AUTO_INCREMENT,
+  fecha_evento DATE,
+  descripcion VARCHAR(255),
+  estado VARCHAR(255),
+  PRIMARY KEY (id_agenda)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
