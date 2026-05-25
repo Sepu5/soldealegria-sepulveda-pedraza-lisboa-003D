@@ -249,15 +249,16 @@ tipo_documento = VALUES(tipo_documento);
 -- inventario-service -> inventario_db
 -- =========================================================
 INSERT INTO inventario_db.inventario
-(id_inventario, nombre_producto, stock, stock_minimo)
+(id_inventario, id_insumo, stock, stock_minimo, activo)
 VALUES
-(1, 'Coca Cola 1.5L', 40, 10),
-(2, 'Vasos plasticos', 300, 100),
-(3, 'Globos decorativos', 150, 50)
+(1, 1, 500, 100, 1),
+(2, 2, 300, 100, 1),
+(3, 3, 150, 50, 1)
 ON DUPLICATE KEY UPDATE
-nombre_producto = VALUES(nombre_producto),
+id_insumo = VALUES(id_insumo),
 stock = VALUES(stock),
-stock_minimo = VALUES(stock_minimo);
+stock_minimo = VALUES(stock_minimo),
+activo = VALUES(activo);
 
 -- =========================================================
 -- agenda-service -> agenda_db

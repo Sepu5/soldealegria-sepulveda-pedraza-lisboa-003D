@@ -220,10 +220,12 @@ USE inventario_db;
 
 CREATE TABLE inventario (
   id_inventario BIGINT NOT NULL AUTO_INCREMENT,
-  nombre_producto VARCHAR(255),
-  stock INT,
-  stock_minimo INT,
-  PRIMARY KEY (id_inventario)
+  id_insumo BIGINT NOT NULL,
+  stock INT NOT NULL,
+  stock_minimo INT NOT NULL,
+  activo TINYINT(1) NOT NULL,
+  PRIMARY KEY (id_inventario),
+  UNIQUE KEY uk_inventario_insumo (id_insumo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================
