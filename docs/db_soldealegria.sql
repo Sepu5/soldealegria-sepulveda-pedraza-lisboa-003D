@@ -222,15 +222,19 @@ rol = VALUES(rol);
 -- notificacion-service -> notificacion_db
 -- =========================================================
 INSERT INTO notificacion_db.notificacion
-(id_notificacion, destinatario, mensaje, estado)
+(id_notificacion, id_cotizacion, id_cliente, destinatario, mensaje, estado, fecha_creacion, fecha_envio)
 VALUES
-(1, 'juan@test.com', 'Su evento fue registrado correctamente.', 'ENVIADA'),
-(2, 'maria@test.com', 'Su cotizacion fue aprobada.', 'ENVIADA'),
-(3, 'carlos@test.com', 'Su cotizacion esta pendiente de revision.', 'PENDIENTE')
+(1, 1, 1, 'juan@test.com', 'Su cotizacion #1 fue registrada correctamente.', 'ENVIADA', '2026-05-23 10:15:00', '2026-05-23 10:16:00'),
+(2, 2, 2, 'maria@test.com', 'Su cotizacion #2 fue aprobada.', 'ENVIADA', '2026-05-23 10:20:00', '2026-05-23 10:21:00'),
+(3, 3, 3, 'carlos@test.com', 'Su cotizacion #3 esta pendiente de revision.', 'PENDIENTE', '2026-05-23 10:25:00', NULL)
 ON DUPLICATE KEY UPDATE
+id_cotizacion = VALUES(id_cotizacion),
+id_cliente = VALUES(id_cliente),
 destinatario = VALUES(destinatario),
 mensaje = VALUES(mensaje),
-estado = VALUES(estado);
+estado = VALUES(estado),
+fecha_creacion = VALUES(fecha_creacion),
+fecha_envio = VALUES(fecha_envio);
 
 -- =========================================================
 -- pdf-service -> pdf_db

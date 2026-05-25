@@ -193,10 +193,16 @@ USE notificacion_db;
 
 CREATE TABLE notificacion (
   id_notificacion BIGINT NOT NULL AUTO_INCREMENT,
-  destinatario VARCHAR(255),
-  mensaje VARCHAR(255),
-  estado VARCHAR(255),
-  PRIMARY KEY (id_notificacion)
+  id_cotizacion BIGINT,
+  id_cliente BIGINT,
+  destinatario VARCHAR(150) NOT NULL,
+  mensaje VARCHAR(255) NOT NULL,
+  estado VARCHAR(50) NOT NULL,
+  fecha_creacion DATETIME(6) NOT NULL,
+  fecha_envio DATETIME(6),
+  PRIMARY KEY (id_notificacion),
+  KEY idx_notificacion_cotizacion (id_cotizacion),
+  KEY idx_notificacion_cliente (id_cliente)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================
