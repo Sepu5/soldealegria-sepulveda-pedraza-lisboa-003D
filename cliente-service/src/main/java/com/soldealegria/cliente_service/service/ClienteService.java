@@ -5,12 +5,12 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.soldealegria.cliente_service.model.Cliente;
 import com.soldealegria.cliente_service.repository.ClienteRepository;
+
+import jakarta.transaction.Transactional;
 
 @Service
 public class ClienteService {
@@ -30,17 +30,17 @@ public class ClienteService {
         return clienteRepository.findById(id)
                 .orElseThrow(() -> {
                     logger.warn("Cliente con id {} no fue encontrado.", id);
-                    return new ResponseStatusException(
-                            HttpStatus.NOT_FOUND,
-                            "Cliente con id " + id + " no fue encontrado.");
+                    return new RuntimeException("Cliente con id " + id + " no fue encontrado.");
                 });
     }
 
+    @Transactional
     public Cliente guardar(Cliente cliente) {
         logger.info("Creando cliente con email {}.", cliente.getEmail());
         return clienteRepository.save(cliente);
     }
 
+    @Transactional
     public Cliente actualizar(Long id, Cliente clienteActualizado) {
         Cliente clienteExistente = obtenerPorId(id);
 
@@ -55,6 +55,7 @@ public class ClienteService {
         return clienteRepository.save(clienteExistente);
     }
 
+    @Transactional
     public void eliminar(Long id) {
         Cliente cliente = obtenerPorId(id);
         logger.info("Eliminando cliente con id {}.", id);

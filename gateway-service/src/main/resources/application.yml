@@ -10,9 +10,7 @@ spring:
         - id: cliente-service
           uri: http://localhost:8081
           predicates:
-            - Path=/api/clientes,/api/clientes/**
-          filters:
-            - StripPrefix=1
+            - Path=/api/v1/clientes,/api/v1/clientes/**
         - id: catalogo-service-recursos
           uri: http://localhost:8082
           predicates:
@@ -67,3 +65,9 @@ spring:
             - Path=/api/agendas,/api/agendas/**
           filters:
             - StripPrefix=1
+
+springdoc:
+  swagger-ui:
+    urls:
+      - name: Clientes
+        url: /api/v1/clientes/v3/api-docs
