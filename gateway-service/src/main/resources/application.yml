@@ -67,3 +67,11 @@ spring:
             - Path=/api/agendas,/api/agendas/**
           filters:
             - StripPrefix=1
+springdoc:
+  swagger-ui:
+    urls:
+      - name: Clientes
+        url: /api/v1/clientes/v3/api-docs
+
+      - name: Eventos
+        url: /api/v1/eventos/v3/api-docs
