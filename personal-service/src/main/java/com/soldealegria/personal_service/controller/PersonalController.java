@@ -1,11 +1,17 @@
 package com.soldealegria.personal_service.controller;
 
-import java.util.List;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.linkTo;
+import static org.springframework.hateoas.server.mvc.WebMvcLinkBuilder.methodOn;
 
-import jakarta.validation.Valid;
+import java.util.List;
+import java.util.stream.Collectors;
+
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.hateoas.CollectionModel;
+import org.springframework.hateoas.EntityModel;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.NonNull;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -15,38 +21,88 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.soldealegria.personal_service.config.ErrorResponse;
 import com.soldealegria.personal_service.model.Personal;
 import com.soldealegria.personal_service.service.PersonalService;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+
 @RestController
-@RequestMapping("/personal")
+@RequestMapping("/api/v1/personal")
+@Tag(name = "Personal", description = "Operaciones para gestionar el personal")
+@SuppressWarnings("null")
 public class PersonalController {
 
     @Autowired
     private PersonalService personalService;
 
+    @Operation(summary = "Listar personal", description = "Devuelve la lista de todo el personal")
     @GetMapping
-    public ResponseEntity<List<Personal>> listar() {
-        return ResponseEntity.ok(personalService.listar());
+    public CollectionModel<EntityModel<Personal>> listar() {
+        List<EntityModel<Personal>> personal = personalService.listar().stream()
+                .map(p -> EntityModel.of(p,
+                        linkTo(methodOn(PersonalController.class).obtener(p.getIdPersonal())).withSelfRel(),
+                        linkTo(methodOn(PersonalController.class).listar()).withRel("personal")))
+                .collect(Collectors.toList());
+
+        return CollectionModel.of(personal,
+                linkTo(methodOn(PersonalController.class).listar()).withSelfRel());
     }
 
+    @Operation(summary = "Buscar personal por id", description = "Devuelve un personal según su id")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Personal encontrado"),
+        @ApiResponse(responseCode = "404", description = "No se encontró el personal con ese id",
+                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
     @GetMapping("/{id}")
-    public ResponseEntity<Personal> obtenerPorId(@PathVariable Long id) {
-        return ResponseEntity.ok(personalService.obtenerPorId(id));
+    public EntityModel<Personal> obtener(@NonNull @PathVariable Long id) {
+        Personal personal = personalService.obtenerPorId(id);
+
+        return EntityModel.of(personal,
+                linkTo(methodOn(PersonalController.class).obtener(id)).withSelfRel(),
+                linkTo(methodOn(PersonalController.class).listar()).withRel("todo-el-personal"),
+                linkTo(methodOn(PersonalController.class).actualizar(id, personal)).withRel("actualizar"),
+                linkTo(methodOn(PersonalController.class).eliminar(id)).withRel("eliminar"));
     }
 
+    @Operation(summary = "Crear personal", description = "Registra un nuevo personal")
     @PostMapping
-    public ResponseEntity<Personal> guardar(@Valid @RequestBody Personal personal) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(personalService.guardar(personal));
+    public ResponseEntity<EntityModel<Personal>> crear(@NonNull @Valid @RequestBody Personal personal) {
+        Personal nuevoPersonal = personalService.guardar(personal);
+
+        EntityModel<Personal> recurso = EntityModel.of(nuevoPersonal,
+                linkTo(methodOn(PersonalController.class).obtener(nuevoPersonal.getIdPersonal())).withSelfRel());
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(recurso);
     }
 
+    @Operation(summary = "Actualizar personal", description = "Actualiza los datos de un personal existente")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Personal actualizado"),
+        @ApiResponse(responseCode = "404", description = "No se encontró el personal con ese id",
+                     content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
+    })
     @PutMapping("/{id}")
-    public ResponseEntity<Personal> actualizar(@PathVariable Long id, @Valid @RequestBody Personal personal) {
-        return ResponseEntity.ok(personalService.actualizar(id, personal));
+    public ResponseEntity<EntityModel<Personal>> actualizar(@NonNull @PathVariable Long id,
+                                                           @NonNull @Valid @RequestBody Personal personal) {
+        Personal actualizado = personalService.actualizar(id, personal);
+
+        EntityModel<Personal> recurso = EntityModel.of(actualizado,
+                linkTo(methodOn(PersonalController.class).obtener(id)).withSelfRel());
+
+        return ResponseEntity.ok(recurso);
     }
 
+    @Operation(summary = "Eliminar personal", description = "Elimina un personal por su id")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> eliminar(@PathVariable Long id) {
+    public ResponseEntity<Void> eliminar(@NonNull @PathVariable Long id) {
         personalService.eliminar(id);
         return ResponseEntity.noContent().build();
     }
