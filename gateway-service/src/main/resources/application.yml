@@ -46,9 +46,7 @@ spring:
         - id: notificacion-service
           uri: http://localhost:8087
           predicates:
-            - Path=/api/notificaciones,/api/notificaciones/**
-          filters:
-            - StripPrefix=1
+            - Path=/api/v1/notificaciones,/api/v1/notificaciones/**
         - id: pdf-service
           uri: http://localhost:8088
           predicates:
@@ -75,3 +73,5 @@ springdoc:
         url: /api/v1/clientes/v3/api-docs
       - name: Personal
         url: /api/v1/personal/v3/api-docs
+      - name: Notificaciones
+        url: /api/v1/notificaciones/v3/api-docs

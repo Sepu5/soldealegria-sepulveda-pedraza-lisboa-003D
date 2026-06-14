@@ -7,11 +7,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.soldealegria.notificacion_service.dto.ClienteResumen;
 import com.soldealegria.notificacion_service.dto.CotizacionResumen;
@@ -45,8 +43,7 @@ public class NotificacionService {
         return notificacionRepository.findById(id)
                 .orElseThrow(() -> {
                     logger.warn("Notificacion con id {} no fue encontrada.", id);
-                    return new ResponseStatusException(
-                            HttpStatus.NOT_FOUND,
+                    return new RuntimeException(
                             "Notificacion con id " + id + " no fue encontrada.");
                 });
     }
@@ -60,9 +57,7 @@ public class NotificacionService {
         CotizacionResumen cotizacion = obtenerCotizacion(idCotizacion);
 
         if (cotizacion.getIdCliente() == null) {
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "La cotizacion no tiene un cliente asociado.");
+            throw new RuntimeException("La cotizacion no tiene un cliente asociado.");
         }
 
         ClienteResumen cliente = obtenerCliente(cotizacion.getIdCliente());
@@ -127,19 +122,13 @@ public class NotificacionService {
                     .block();
         } catch (WebClientResponseException.NotFound exception) {
             logger.warn("La cotizacion con id {} no existe.", idCotizacion);
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "La cotizacion con id " + idCotizacion + " no existe.");
+            throw new RuntimeException("La cotizacion con id " + idCotizacion + " no existe.");
         } catch (WebClientResponseException exception) {
             logger.error("Error al consultar cotizacion {}. Status {}.", idCotizacion, exception.getStatusCode());
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "No fue posible consultar cotizacion-service.");
+            throw new RuntimeException("No fue posible consultar cotizacion-service.");
         } catch (Exception exception) {
             logger.error("cotizacion-service no esta disponible para consultar cotizacion {}.", idCotizacion, exception);
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "cotizacion-service no esta disponible.");
+            throw new RuntimeException("cotizacion-service no esta disponible.");
         }
     }
 
@@ -150,25 +139,19 @@ public class NotificacionService {
                     .baseUrl(clienteServiceBaseUrl)
                     .build()
                     .get()
-                    .uri("/clientes/{id}", idCliente)
+                    .uri("/api/v1/clientes/{id}", idCliente)
                     .retrieve()
                     .bodyToMono(ClienteResumen.class)
                     .block();
         } catch (WebClientResponseException.NotFound exception) {
             logger.warn("El cliente con id {} no existe.", idCliente);
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El cliente con id " + idCliente + " no existe.");
+            throw new RuntimeException("El cliente con id " + idCliente + " no existe.");
         } catch (WebClientResponseException exception) {
             logger.error("Error al consultar cliente {}. Status {}.", idCliente, exception.getStatusCode());
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "No fue posible consultar cliente-service.");
+            throw new RuntimeException("No fue posible consultar cliente-service.");
         } catch (Exception exception) {
             logger.error("cliente-service no esta disponible para consultar cliente {}.", idCliente, exception);
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
-                    "cliente-service no esta disponible.");
+            throw new RuntimeException("cliente-service no esta disponible.");
         }
     }
 
