@@ -26,9 +26,7 @@ spring:
         - id: cotizacion-service
           uri: http://localhost:8084
           predicates:
-            - Path=/api/cotizaciones,/api/cotizaciones/**
-          filters:
-            - StripPrefix=1
+            - Path=/api/v1/cotizaciones,/api/v1/cotizaciones/**
         - id: personal-service
           uri: http://localhost:8085
           predicates:
@@ -75,3 +73,5 @@ springdoc:
         url: /api/v1/clientes/v3/api-docs
       - name: Personal
         url: /api/v1/personal/v3/api-docs
+      - name: Cotizaciones
+        url: /api/v1/cotizaciones/v3/api-docs
