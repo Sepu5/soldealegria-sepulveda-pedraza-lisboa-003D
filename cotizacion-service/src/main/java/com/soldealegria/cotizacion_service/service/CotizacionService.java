@@ -13,6 +13,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.soldealegria.cotizacion_service.dto.EventoResumen;
 import com.soldealegria.cotizacion_service.model.Cotizacion;
 import com.soldealegria.cotizacion_service.repository.CotizacionRepository;
 
@@ -90,7 +91,7 @@ public class CotizacionService {
                     .baseUrl(eventoServiceBaseUrl)
                     .build()
                     .get()
-                    .uri("/eventos/{id}", idEvento)
+                    .uri("/api/v1/eventos/{id}", idEvento)
                     .retrieve()
                     .bodyToMono(EventoResumen.class)
                     .block();
@@ -134,27 +135,5 @@ public class CotizacionService {
 
     private int safeValue(Integer value) {
         return value != null ? value : 0;
-    }
-
-    private static class EventoResumen {
-
-        private Long idEvento;
-        private Long idCliente;
-
-        public Long getIdEvento() {
-            return idEvento;
-        }
-
-        public void setIdEvento(Long idEvento) {
-            this.idEvento = idEvento;
-        }
-
-        public Long getIdCliente() {
-            return idCliente;
-        }
-
-        public void setIdCliente(Long idCliente) {
-            this.idCliente = idCliente;
-        }
     }
 }
