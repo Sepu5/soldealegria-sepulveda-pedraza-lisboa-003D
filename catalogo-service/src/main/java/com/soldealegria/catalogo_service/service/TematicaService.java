@@ -5,9 +5,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.soldealegria.catalogo_service.model.Tematica;
 import com.soldealegria.catalogo_service.repository.TematicaRepository;
@@ -30,8 +28,7 @@ public class TematicaService {
         return tematicaRepository.findById(id)
                 .orElseThrow(() -> {
                     logger.warn("Tematica con id {} no fue encontrada.", id);
-                    return new ResponseStatusException(
-                            HttpStatus.NOT_FOUND,
+                    return new RuntimeException(
                             "Tematica con id " + id + " no fue encontrada.");
                 });
     }

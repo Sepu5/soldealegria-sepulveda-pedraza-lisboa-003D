@@ -1,5 +1,6 @@
 package com.soldealegria.catalogo_service.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -19,25 +20,31 @@ import lombok.NoArgsConstructor;
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
+@Schema(description = "Minuta (menu) del catalogo")
 public class Minuta {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id_minuta")
+    @Schema(description = "Id de la minuta", example = "1")
     private Long idMinuta;
 
     @NotBlank(message = "El nombre es obligatorio.")
     @Column(name = "nombre", nullable = false, length = 120)
+    @Schema(description = "Nombre de la minuta", example = "Menu infantil", requiredMode = Schema.RequiredMode.REQUIRED)
     private String nombre;
 
     @Column(name = "tipo_minuta", length = 100)
+    @Schema(description = "Tipo de minuta", example = "Infantil")
     private String tipoMinuta;
 
     @PositiveOrZero(message = "El precio base debe ser mayor o igual a cero.")
     @Column(name = "precio_base", nullable = false)
+    @Schema(description = "Precio base de la minuta", example = "8000")
     private Integer precioBase;
 
     @Column(name = "activa", nullable = false)
+    @Schema(description = "Indica si la minuta esta activa", example = "true")
     private Boolean activa;
 
     @PrePersist

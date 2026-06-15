@@ -14,9 +14,11 @@ spring:
         - id: catalogo-service-recursos
           uri: http://localhost:8082
           predicates:
-            - Path=/api/productos,/api/productos/**,/api/insumos,/api/insumos/**,/api/minutas,/api/minutas/**,/api/tematicas,/api/tematicas/**,/api/packs,/api/packs/**
-          filters:
-            - StripPrefix=1
+            - Path=/api/v1/productos,/api/v1/productos/**,/api/v1/insumos,/api/v1/insumos/**,/api/v1/minutas,/api/v1/minutas/**,/api/v1/tematicas,/api/v1/tematicas/**,/api/v1/packs,/api/v1/packs/**
+        - id: catalogo-service-docs
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/v1/catalogo/**
         - id: evento-service
           uri: http://localhost:8083
           predicates:
@@ -75,3 +77,5 @@ springdoc:
         url: /api/v1/personal/v3/api-docs
       - name: Notificaciones
         url: /api/v1/notificaciones/v3/api-docs
+      - name: Catalogo
+        url: /api/v1/catalogo/v3/api-docs
