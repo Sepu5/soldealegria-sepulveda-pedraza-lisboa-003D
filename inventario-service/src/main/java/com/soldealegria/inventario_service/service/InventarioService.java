@@ -123,12 +123,14 @@ public class InventarioService {
                     .retrieve()
                     .toBodilessEntity()
                     .block();
-        } catch (WebClientResponseException.NotFound exception) {
-            logger.warn("El insumo con id {} no existe.", idInsumo);
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
-                    "El insumo con id " + idInsumo + " no existe.");
         } catch (WebClientResponseException exception) {
+            if (exception.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
+                logger.warn("El insumo con id {} no existe.", idInsumo);
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "El insumo con id " + idInsumo + " no existe.");
+            }
+
             logger.error("Error al validar insumo {}. Status {}.", idInsumo, exception.getStatusCode());
             throw new ResponseStatusException(
                     HttpStatus.SERVICE_UNAVAILABLE,
