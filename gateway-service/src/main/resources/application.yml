@@ -23,6 +23,8 @@ spring:
           uri: http://localhost:8083
           predicates:
             - Path=/api/v1/eventos,/api/v1/eventos/**
+          filters:
+            - StripPrefix=1
         - id: cotizacion-service
           uri: http://localhost:8084
           predicates:
@@ -62,7 +64,7 @@ spring:
         - id: agenda-service
           uri: http://localhost:8090
           predicates:
-            - Path=/api/agendas,/api/agendas/**
+            - Path=/api/v1/agendas,/api/v1/agendas/**
           filters:
             - StripPrefix=1
 springdoc:
@@ -73,3 +75,6 @@ springdoc:
 
       - name: Eventos
         url: /api/v1/eventos/v3/api-docs
+        
+      - name: agenda-service
+        url: /api/v1/agendas/v3/api-docs
