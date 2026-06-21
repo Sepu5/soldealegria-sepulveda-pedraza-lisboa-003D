@@ -5,9 +5,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.soldealegria.catalogo_service.model.Insumo;
 import com.soldealegria.catalogo_service.repository.InsumoRepository;
@@ -30,8 +28,7 @@ public class InsumoService {
         return insumoRepository.findById(id)
                 .orElseThrow(() -> {
                     logger.warn("Insumo con id {} no fue encontrado.", id);
-                    return new ResponseStatusException(
-                            HttpStatus.NOT_FOUND,
+                    return new RuntimeException(
                             "Insumo con id " + id + " no fue encontrado.");
                 });
     }

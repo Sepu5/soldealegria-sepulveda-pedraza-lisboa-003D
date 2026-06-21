@@ -10,15 +10,15 @@ spring:
         - id: cliente-service
           uri: http://localhost:8081
           predicates:
-            - Path=/api/clientes,/api/clientes/**
-          filters:
-            - StripPrefix=1
+            - Path=/api/v1/clientes,/api/v1/clientes/**
         - id: catalogo-service-recursos
           uri: http://localhost:8082
           predicates:
-            - Path=/api/productos,/api/productos/**,/api/insumos,/api/insumos/**,/api/minutas,/api/minutas/**,/api/tematicas,/api/tematicas/**,/api/packs,/api/packs/**
-          filters:
-            - StripPrefix=1
+            - Path=/api/v1/productos,/api/v1/productos/**,/api/v1/insumos,/api/v1/insumos/**,/api/v1/minutas,/api/v1/minutas/**,/api/v1/tematicas,/api/v1/tematicas/**,/api/v1/packs,/api/v1/packs/**
+        - id: catalogo-service-docs
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/v1/catalogo/**
         - id: evento-service
           uri: http://localhost:8083
           predicates:
@@ -34,9 +34,11 @@ spring:
         - id: personal-service
           uri: http://localhost:8085
           predicates:
-            - Path=/api/personal,/api/personal/**
-          filters:
-            - StripPrefix=1
+            - Path=/api/v1/personal,/api/v1/personal/**
+        - id: personal-asignaciones
+          uri: http://localhost:8085
+          predicates:
+            - Path=/api/v1/asignaciones,/api/v1/asignaciones/**
         - id: auth-service
           uri: http://localhost:8086
           predicates:
@@ -46,9 +48,7 @@ spring:
         - id: notificacion-service
           uri: http://localhost:8087
           predicates:
-            - Path=/api/notificaciones,/api/notificaciones/**
-          filters:
-            - StripPrefix=1
+            - Path=/api/v1/notificaciones,/api/v1/notificaciones/**
         - id: pdf-service
           uri: http://localhost:8088
           predicates:
@@ -67,3 +67,15 @@ spring:
             - Path=/api/agendas,/api/agendas/**
           filters:
             - StripPrefix=1
+
+springdoc:
+  swagger-ui:
+    urls:
+      - name: Clientes
+        url: /api/v1/clientes/v3/api-docs
+      - name: Personal
+        url: /api/v1/personal/v3/api-docs
+      - name: Notificaciones
+        url: /api/v1/notificaciones/v3/api-docs
+      - name: Catalogo
+        url: /api/v1/catalogo/v3/api-docs
