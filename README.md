@@ -99,6 +99,14 @@ Ejemplo de login:
 
 La respuesta contiene el token, el tipo `Bearer`, el correo y el rol.
 
+Las rutas principales pasan por el API Gateway y quedan protegidas con el token JWT. Para probarlas se debe enviar el header:
+
+```text
+Authorization: Bearer token_generado
+```
+
+La ruta `/api/v1/auth/**` queda libre para registrar usuarios, iniciar sesion y obtener el token.
+
 ## Swagger / OpenAPI
 
 Cada microservicio expone su documentacion en Swagger. Tambien se configuro el gateway para listar las documentaciones principales desde una entrada comun.
@@ -116,6 +124,8 @@ http://localhost:8080/api/v1/pdf/v3/api-docs
 http://localhost:8080/api/v1/inventario/v3/api-docs
 http://localhost:8080/api/v1/agendas/v3/api-docs
 ```
+
+Para probar rutas protegidas desde Swagger UI, primero se obtiene el token en `auth-service`, luego se pega en el boton `Authorize` usando el formato `Bearer token_generado`.
 
 ## Comunicacion entre microservicios
 
