@@ -6,11 +6,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
-import org.springframework.web.server.ResponseStatusException;
 
 import com.soldealegria.evento_service.model.Evento;
 import com.soldealegria.evento_service.repository.EventoRepository;
@@ -42,8 +40,7 @@ public class EventoService {
         return eventoRepository.findById(id)
                 .orElseThrow(() -> {
                     logger.warn("Evento con id {} no fue encontrado.", id);
-                    return new ResponseStatusException(
-                            HttpStatus.NOT_FOUND,
+                    return new RuntimeException(
                             "Evento con id " + id + " no fue encontrado.");
                 });
     }
@@ -57,6 +54,7 @@ public class EventoService {
 
     public Evento actualizar(Long id, Evento eventoActualizado) {
         Evento eventoExistente = obtenerPorId(id);
+
         validarClienteExistente(eventoActualizado.getIdCliente());
         validarPackExistente(eventoActualizado.getIdPack());
 
@@ -84,6 +82,7 @@ public class EventoService {
 
     private void validarClienteExistente(Long idCliente) {
         logger.info("Validando existencia del cliente {} en cliente-service.", idCliente);
+
         try {
             webClientBuilder
                     .baseUrl(clienteServiceBaseUrl)
@@ -93,27 +92,44 @@ public class EventoService {
                     .retrieve()
                     .toBodilessEntity()
                     .block();
+
         } catch (WebClientResponseException.NotFound exception) {
+
             logger.warn("El cliente con id {} no existe.", idCliente);
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+
+            throw new RuntimeException(
                     "El cliente con id " + idCliente + " no existe.");
+
         } catch (WebClientResponseException exception) {
-            logger.error("Error al validar cliente {}. Status {}.", idCliente, exception.getStatusCode());
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
+
+            logger.error(
+                    "Error al validar cliente {}. Status {}.",
+                    idCliente,
+                    exception.getStatusCode());
+
+            throw new RuntimeException(
                     "No fue posible validar el cliente en cliente-service.");
+
         } catch (Exception exception) {
-            logger.error("cliente-service no esta disponible para validar el cliente {}.", idCliente, exception);
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
+
+            logger.error(
+                    "cliente-service no esta disponible para validar el cliente {}.",
+                    idCliente,
+                    exception);
+
+            throw new RuntimeException(
                     "cliente-service no esta disponible para validar clientes.");
         }
     }
 
     private void validarPackExistente(Long idPack) {
-        logger.info("Validando existencia del pack {} en catalogo-service.", idPack);
+
+        logger.info(
+                "Validando existencia del pack {} en catalogo-service.",
+                idPack);
+
         try {
+
             webClientBuilder
                     .baseUrl(catalogoServiceBaseUrl)
                     .build()
@@ -122,20 +138,32 @@ public class EventoService {
                     .retrieve()
                     .toBodilessEntity()
                     .block();
+
         } catch (WebClientResponseException.NotFound exception) {
+
             logger.warn("El pack con id {} no existe.", idPack);
-            throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST,
+
+            throw new RuntimeException(
                     "El pack con id " + idPack + " no existe.");
+
         } catch (WebClientResponseException exception) {
-            logger.error("Error al validar pack {}. Status {}.", idPack, exception.getStatusCode());
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
+
+            logger.error(
+                    "Error al validar pack {}. Status {}.",
+                    idPack,
+                    exception.getStatusCode());
+
+            throw new RuntimeException(
                     "No fue posible validar el pack en catalogo-service.");
+
         } catch (Exception exception) {
-            logger.error("catalogo-service no esta disponible para validar el pack {}.", idPack, exception);
-            throw new ResponseStatusException(
-                    HttpStatus.SERVICE_UNAVAILABLE,
+
+            logger.error(
+                    "catalogo-service no esta disponible para validar el pack {}.",
+                    idPack,
+                    exception);
+
+            throw new RuntimeException(
                     "catalogo-service no esta disponible para validar packs.");
         }
     }
