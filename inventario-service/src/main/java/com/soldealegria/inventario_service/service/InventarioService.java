@@ -119,7 +119,7 @@ public class InventarioService {
                     .baseUrl(catalogoServiceBaseUrl)
                     .build()
                     .get()
-                    .uri("/insumos/{id}", idInsumo)
+                    .uri("/api/v1/insumos/{id}", idInsumo)
                     .retrieve()
                     .toBodilessEntity()
                     .block();

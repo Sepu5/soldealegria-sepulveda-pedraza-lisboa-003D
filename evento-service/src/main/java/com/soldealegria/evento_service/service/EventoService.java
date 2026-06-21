@@ -88,7 +88,7 @@ public class EventoService {
                     .baseUrl(clienteServiceBaseUrl)
                     .build()
                     .get()
-                    .uri("/clientes/{id}", idCliente)
+                    .uri("/api/v1/clientes/{id}", idCliente)
                     .retrieve()
                     .toBodilessEntity()
                     .block();
@@ -134,7 +134,7 @@ public class EventoService {
                     .baseUrl(catalogoServiceBaseUrl)
                     .build()
                     .get()
-                    .uri("/packs/{id}", idPack)
+                    .uri("/api/v1/packs/{id}", idPack)
                     .retrieve()
                     .toBodilessEntity()
                     .block();

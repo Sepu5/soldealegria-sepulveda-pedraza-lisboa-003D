@@ -54,7 +54,7 @@ public class AsignacionPersonalController {
         recurso.add(linkTo(methodOn(AsignacionPersonalController.class).obtener(id)).withSelfRel());
 
         // Enlace al evento en su propio microservicio
-        String urlEvento = "http://localhost:8083/eventos/" + asignacion.getIdEvento();
+        String urlEvento = "http://localhost:8083/api/v1/eventos/" + asignacion.getIdEvento();
         recurso.add(Link.of(urlEvento, "detalle-evento"));
 
         return recurso;

@@ -19,7 +19,7 @@ public class AsignacionPersonalService {
     private static final Logger logger = LoggerFactory.getLogger(AsignacionPersonalService.class);
 
     // URL del microservicio de eventos
-    private static final String EVENTO_SERVICE_URL = "http://localhost:8083/eventos/";
+    private static final String EVENTO_SERVICE_URL = "http://localhost:8083/api/v1/eventos/";
 
     @Autowired
     private AsignacionPersonalRepository asignacionRepository;

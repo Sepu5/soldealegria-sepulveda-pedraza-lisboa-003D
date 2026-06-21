@@ -116,7 +116,7 @@ public class NotificacionService {
                     .baseUrl(cotizacionServiceBaseUrl)
                     .build()
                     .get()
-                    .uri("/cotizaciones/{id}", idCotizacion)
+                    .uri("/api/v1/cotizaciones/{id}", idCotizacion)
                     .retrieve()
                     .bodyToMono(CotizacionResumen.class)
                     .block();
