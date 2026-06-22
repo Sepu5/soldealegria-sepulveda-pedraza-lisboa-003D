@@ -178,11 +178,12 @@ USE auth_db;
 
 CREATE TABLE usuario (
   id_usuario BIGINT NOT NULL AUTO_INCREMENT,
-  nombre VARCHAR(255),
-  correo VARCHAR(255),
-  password VARCHAR(255),
-  rol VARCHAR(255),
-  PRIMARY KEY (id_usuario)
+  nombre VARCHAR(255) NOT NULL,
+  correo VARCHAR(255) NOT NULL,
+  password VARCHAR(255) NOT NULL,
+  rol VARCHAR(255) NOT NULL,
+  PRIMARY KEY (id_usuario),
+  UNIQUE KEY uk_usuario_correo (correo)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =========================================================

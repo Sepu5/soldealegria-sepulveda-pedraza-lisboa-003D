@@ -1,55 +1,22 @@
-
--- phpMyAdmin SQL Dump 
--- version 5.2.1 
--- https://www.phpmyadmin.net/ 
--- -- Servidor: 127.0.0.1 
--- Versión del servidor: 10.4.32-MariaDB 
--- Versión de PHP: 8.0.30 
-
 -- =========================================================
--- ELIMINAR BASES DE DATOS SI EXISTEN
+-- SCRIPT DE DATOS DEMO - SOL DE ALEGRIA
 -- =========================================================
-
-DROP DATABASE IF EXISTS cliente_db;
-DROP DATABASE IF EXISTS catalogo_db;
-DROP DATABASE IF EXISTS evento_db;
-DROP DATABASE IF EXISTS cotizacion_db;
-DROP DATABASE IF EXISTS personal_db;
-DROP DATABASE IF EXISTS auth_db;
-DROP DATABASE IF EXISTS notificacion_db;
-DROP DATABASE IF EXISTS pdf_db;
-DROP DATABASE IF EXISTS inventario_db;
-DROP DATABASE IF EXISTS agenda_db;
 
 -- =========================================================
 -- CONFIGURACION GENERAL
 -- =========================================================
-
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
-START TRANSACTION;
 SET time_zone = "-03:00";
 
 
 
--- ===============
--- BASE DE DATOS
--- ===============
+-- =========================================================
+-- DATOS DE PRUEBA
+-- =========================================================
+-- Ejecutar este archivo despues de docs/ESTRUCTURA_BASE_DATOS.sql.
+-- Este script no crea ni elimina bases de datos, solo inserta datos demo.
 
-CREATE DATABASE IF NOT EXISTS cliente_db;
-CREATE DATABASE IF NOT EXISTS catalogo_db;
-CREATE DATABASE IF NOT EXISTS evento_db;
-CREATE DATABASE IF NOT EXISTS cotizacion_db;
-CREATE DATABASE IF NOT EXISTS personal_db;
-CREATE DATABASE IF NOT EXISTS auth_db;
-CREATE DATABASE IF NOT EXISTS notificacion_db;
-CREATE DATABASE IF NOT EXISTS pdf_db;
-CREATE DATABASE IF NOT EXISTS inventario_db;
-CREATE DATABASE IF NOT EXISTS agenda_db;
--- Gracias a Hibernate/JPA solo es necesario crear las bases de datos,
--- ya que las tablas y sus atributos se generan automáticamente
--- a partir de las entidades del proyecto.
 
--- Datos de prueba para Sol de Alegria
 -- =========================================================
 -- cliente-service -> cliente_db
 -- =========================================================
@@ -209,9 +176,9 @@ activo = VALUES(activo);
 INSERT INTO auth_db.usuario
 (id_usuario, nombre, correo, password, rol)
 VALUES
-(1, 'Administrador', 'admin@soldealegria.cl', 'admin123', 'ADMIN'),
-(2, 'Vendedor Demo', 'vendedor@soldealegria.cl', 'vendedor123', 'VENDEDOR'),
-(3, 'Cliente Demo', 'cliente@soldealegria.cl', 'cliente123', 'CLIENTE')
+(1, 'Administrador', 'admin@soldealegria.cl', '$2a$10$ceLdx5tADfy3hoXl3b1FaO7wml8dKy4ByWq.76NsdVyjzMZzgZxL6', 'ADMIN'),
+(2, 'Vendedor Demo', 'vendedor@soldealegria.cl', '$2a$10$uqalOHplBmN4xXJ34tGxt.7.6IN9CAe93NLOcEB00aqSU66uGdDs.', 'VENDEDOR'),
+(3, 'Cliente Demo', 'cliente@soldealegria.cl', '$2a$10$XcTIoXtHJ8Xu.Lsxlo9RleWovPyGWNHO8XDbk4qbymnHEX8410UTW', 'CLIENTE')
 ON DUPLICATE KEY UPDATE
 nombre = VALUES(nombre),
 correo = VALUES(correo),
@@ -277,5 +244,3 @@ ON DUPLICATE KEY UPDATE
 fecha_evento = VALUES(fecha_evento),
 descripcion = VALUES(descripcion),
 estado = VALUES(estado);
-
-COMMIT;

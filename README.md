@@ -79,7 +79,7 @@ DELETE  /api/v1/recurso/{id}
 
 ## Autenticacion
 
-`auth-service` permite registrar usuarios y autenticar credenciales. En el login se genera un token JWT con el correo y rol del usuario.
+`auth-service` permite registrar usuarios e iniciar sesion. Cuando el login es correcto, el servicio genera un token JWT con el correo y el rol del usuario. Luego el API Gateway valida ese token en las rutas principales del sistema.
 
 ```text
 POST http://localhost:8080/api/v1/auth/registrar
@@ -88,12 +88,20 @@ GET  http://localhost:8080/api/v1/auth/usuarios
 GET  http://localhost:8080/api/v1/auth/usuarios/{id}
 ```
 
+Usuario de prueba incluido en los datos:
+
+```text
+correo: admin@soldealegria.cl
+password: admin123
+rol: ADMIN
+```
+
 Ejemplo de login:
 
 ```json
 {
-  "correo": "usuario@soldealegria.cl",
-  "password": "clave123"
+  "correo": "admin@soldealegria.cl",
+  "password": "admin123"
 }
 ```
 
@@ -105,7 +113,7 @@ Las rutas principales pasan por el API Gateway y quedan protegidas con el token 
 Authorization: Bearer token_generado
 ```
 
-La ruta `/api/v1/auth/**` queda libre para registrar usuarios, iniciar sesion y obtener el token.
+En este proyecto, siguiendo el enfoque usado en la referencia de clases, `auth-service` genera el token y `gateway-service` lo valida para acceder a las rutas protegidas.
 
 ## Swagger / OpenAPI
 
@@ -125,7 +133,7 @@ http://localhost:8080/api/v1/inventario/v3/api-docs
 http://localhost:8080/api/v1/agendas/v3/api-docs
 ```
 
-Para probar rutas protegidas desde Swagger UI, primero se obtiene el token en `auth-service`, luego se pega en el boton `Authorize` usando el formato `Bearer token_generado`.
+Para probar rutas protegidas desde Postman o Swagger UI, primero se obtiene el token con el login. Luego se envia en el header `Authorization` con el formato `Bearer token_generado`.
 
 ## Comunicacion entre microservicios
 
@@ -148,7 +156,9 @@ docs/ESTRUCTURA_BASE_DATOS.sql
 docs/db_soldealegria.sql
 ```
 
-`ESTRUCTURA_BASE_DATOS.sql` crea las bases y tablas. `db_soldealegria.sql` incluye datos de prueba para ejecutar flujos desde Postman.
+Primero se ejecuta `ESTRUCTURA_BASE_DATOS.sql`, que elimina y crea nuevamente las bases de datos y tablas. Despues se ejecuta `db_soldealegria.sql`, que solo carga datos de prueba.
+
+Los datos de prueba incluyen clientes, catalogo, eventos, cotizaciones, inventario, agenda y usuarios demo. Las passwords de los usuarios se guardan en formato BCrypt, igual que cuando se registra un usuario desde la API.
 
 ## Ejecucion local
 
@@ -189,7 +199,11 @@ $env:Path="$env:JAVA_HOME\bin;$env:Path"
 
 ## Pruebas
 
-El proyecto incluye pruebas con JUnit 5 y Mockito para servicios principales. Para ejecutar pruebas por microservicio:
+El proyecto incluye pruebas con JUnit 5 y Mockito para servicios principales. Tambien hay pruebas de contexto Spring Boot para verificar el arranque basico de los microservicios.
+
+Las pruebas usan un perfil `test` con base de datos H2 en memoria. Por eso, para ejecutar `test` no es necesario tener MySQL o XAMPP iniciado.
+
+Para ejecutar pruebas por microservicio:
 
 ```powershell
 cd cliente-service
@@ -206,7 +220,7 @@ Servicios con pruebas unitarias de capa service:
 - `personal-service`
 - `auth-service`
 
-Tambien hay pruebas de contexto Spring Boot en los microservicios para verificar arranque basico.
+Para probar la ejecucion real del sistema si se debe usar MySQL/MariaDB, porque los servicios principales usan las bases configuradas en `application.properties`.
 
 ## Ejemplos de cuerpos JSON
 
