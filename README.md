@@ -8,6 +8,12 @@ Backend desarrollado para la Evaluacion Parcial 3 de Desarrollo FullStack I. El 
 - Camilo Pedraza
 - Brandon Lisboa
 
+## Planificacion
+
+Para dejar registrado el reparto de tareas entre los integrantes, armamos un tablero en GitHub Projects con lo que hizo cada uno:
+
+https://github.com/users/Sepu5/projects/2
+
 ## Tecnologias usadas
 
 - Java 21
