@@ -113,7 +113,7 @@ Las rutas principales pasan por el API Gateway y quedan protegidas con el token 
 Authorization: Bearer token_generado
 ```
 
-En este proyecto, siguiendo el enfoque usado en la referencia de clases, `auth-service` genera el token y `gateway-service` lo valida para acceder a las rutas protegidas.
+En este proyecto, `auth-service` genera el token y `gateway-service` lo valida para acceder a las rutas protegidas.
 
 ## Swagger / OpenAPI
 
@@ -198,6 +198,8 @@ Si el wrapper no toma Java 21 en Windows, se puede definir `JAVA_HOME` antes de 
 $env:JAVA_HOME='C:\Program Files\Eclipse Adoptium\jdk-21.0.10.7-hotspot'
 $env:Path="$env:JAVA_HOME\bin;$env:Path"
 ```
+
+El proyecto se ejecuta de forma local; no incluye despliegue remoto. Los endpoints se prueban con Swagger UI o Postman.
 
 ## Pruebas
 
@@ -287,4 +289,4 @@ Controller -> Service -> Repository -> Model
 - `Repository`: usa `JpaRepository` para acceso a datos.
 - `Model`: define entidades JPA y validaciones de dominio.
 
-Esta separacion permite mantener responsabilidades claras y facilita las pruebas unitarias.
+Asi cada capa hace solo lo suyo y el codigo queda mas ordenado.
