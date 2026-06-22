@@ -117,7 +117,7 @@ En este proyecto, siguiendo el enfoque usado en la referencia de clases, `auth-s
 
 ## Swagger / OpenAPI
 
-Cada microservicio expone su documentacion en Swagger. Tambien se configuro el gateway para listar las documentaciones principales desde una entrada comun.
+Cada microservicio expone su documentacion con Swagger/OpenAPI. Tambien se configuro el gateway para consultar esas documentaciones desde una ruta comun.
 
 ```text
 http://localhost:8080/swagger-ui.html
@@ -132,6 +132,8 @@ http://localhost:8080/api/v1/pdf/v3/api-docs
 http://localhost:8080/api/v1/inventario/v3/api-docs
 http://localhost:8080/api/v1/agendas/v3/api-docs
 ```
+
+Las rutas `v3/api-docs` muestran la documentacion en formato JSON. Swagger UI usa esa informacion para mostrar las rutas, parametros, cuerpos JSON y respuestas esperadas de cada servicio.
 
 Para probar rutas protegidas desde Postman o Swagger UI, primero se obtiene el token con el login. Luego se envia en el header `Authorization` con el formato `Bearer token_generado`.
 
@@ -149,7 +151,7 @@ La comunicacion interna se implementa con `WebClient` desde la capa de servicio:
 
 El proyecto usa MySQL/MariaDB. Antes de levantar los servicios se debe iniciar XAMPP y activar MySQL.
 
-Los scripts estan en:
+Los archivos SQL estan en:
 
 ```text
 docs/ESTRUCTURA_BASE_DATOS.sql
@@ -158,7 +160,7 @@ docs/db_soldealegria.sql
 
 Primero se ejecuta `ESTRUCTURA_BASE_DATOS.sql`, que elimina y crea nuevamente las bases de datos y tablas. Despues se ejecuta `db_soldealegria.sql`, que solo carga datos de prueba.
 
-Los datos de prueba incluyen clientes, catalogo, eventos, cotizaciones, inventario, agenda y usuarios demo. Las passwords de los usuarios se guardan en formato BCrypt, igual que cuando se registra un usuario desde la API.
+Los datos de prueba incluyen clientes, catalogo, eventos, cotizaciones, inventario, agenda y usuarios demo. Las contrasenas de los usuarios se guardan en formato BCrypt, igual que cuando se registra un usuario desde la API.
 
 ## Ejecucion local
 
