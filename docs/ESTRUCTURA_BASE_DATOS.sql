@@ -170,6 +170,18 @@ CREATE TABLE personal (
   PRIMARY KEY (id_personal)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE asignacion_personal (
+  id_asignacion BIGINT NOT NULL AUTO_INCREMENT,
+  id_evento BIGINT NOT NULL,
+  id_personal BIGINT,
+  rol VARCHAR(50),
+  estado VARCHAR(30),
+  PRIMARY KEY (id_asignacion),
+  KEY idx_asignacion_evento (id_evento),
+  KEY idx_asignacion_personal (id_personal),
+  CONSTRAINT fk_asignacion_personal FOREIGN KEY (id_personal) REFERENCES personal (id_personal)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- =========================================================
 -- auth-service -> auth_db
 -- =========================================================

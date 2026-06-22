@@ -221,8 +221,11 @@ Servicios con pruebas unitarias de capa service:
 - `notificacion-service`
 - `personal-service`
 - `auth-service`
+- `evento-service`
+- `agenda-service`
+- `pdf-service`
 
-Para probar la ejecucion real del sistema si se debe usar MySQL/MariaDB, porque los servicios principales usan las bases configuradas en `application.properties`.
+Para probar la ejecucion real del sistema se debe usar MySQL/MariaDB, porque los servicios principales usan las bases configuradas en `application.properties`.
 
 ## Ejemplos de cuerpos JSON
 
