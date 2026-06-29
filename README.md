@@ -1,6 +1,6 @@
 # Sol de Alegria Eventos
 
-Backend desarrollado para la Evaluacion Parcial 3 de Desarrollo FullStack I. El proyecto representa una empresa de eventos infantiles y organiza su operacion mediante microservicios Spring Boot, API Gateway, autenticacion por token, documentacion Swagger/OpenAPI, pruebas con JUnit y Mockito, y base de datos MySQL/MariaDB.
+Backend desarrollado para la Evaluacion Parcial 3 de Desarrollo FullStack I. El proyecto representa una empresa de eventos en general, relacionada con soldealegria.cl, y organiza su operacion mediante microservicios Spring Boot, API Gateway, autenticacion por token, documentacion Swagger/OpenAPI, pruebas con JUnit y Mockito, y base de datos MySQL/MariaDB.
 
 ## Integrantes
 
@@ -85,7 +85,7 @@ DELETE  /api/v1/recurso/{id}
 
 ## Autenticacion
 
-`auth-service` permite registrar usuarios e iniciar sesion. Cuando el login es correcto, el servicio genera un token JWT con el correo y el rol del usuario. Luego el API Gateway valida ese token en las rutas principales del sistema.
+`auth-service` permite registrar usuarios e iniciar sesion. Cuando el login es correcto, el servicio genera un token JWT con el correo y el rol del usuario. Luego el API Gateway valida ese token y revisa el rol antes de permitir el acceso a las rutas principales del sistema.
 
 ```text
 POST http://localhost:8080/api/v1/auth/registrar
@@ -94,12 +94,20 @@ GET  http://localhost:8080/api/v1/auth/usuarios
 GET  http://localhost:8080/api/v1/auth/usuarios/{id}
 ```
 
-Usuario de prueba incluido en los datos:
+Usuarios de prueba incluidos en los datos demo:
 
 ```text
 correo: admin@soldealegria.cl
 password: admin123
 rol: ADMIN
+
+correo: juan@test.com
+password: admin123
+rol: CLIENTE
+
+correo: pedro@test.com
+password: admin123
+rol: TRABAJADOR
 ```
 
 Ejemplo de login:
@@ -119,7 +127,17 @@ Las rutas principales pasan por el API Gateway y quedan protegidas con el token 
 Authorization: Bearer token_generado
 ```
 
-En este proyecto, `auth-service` genera el token y `gateway-service` lo valida para acceder a las rutas protegidas.
+En este proyecto, `auth-service` genera el token y `gateway-service` lo valida para acceder a las rutas protegidas. El gateway tambien lee el rol del token y envia a los microservicios los headers internos `X-User-Correo` y `X-User-Rol`, usados para filtrar datos propios en cliente, evento y personal.
+
+Permisos implementados:
+
+| Rol | Permisos principales |
+|---|---|
+| `ADMIN` | Acceso completo a todos los recursos. |
+| `CLIENTE` | Puede ver catalogo, crear/ver/actualizar su perfil y crear/ver sus propios eventos. |
+| `TRABAJADOR` | Puede ver su perfil de personal y sus asignaciones/eventos asignados. |
+
+El registro publico crea usuarios con rol `CLIENTE` por defecto. Los roles `ADMIN` y `TRABAJADOR` se cargan desde los datos demo o se administran directamente en la base de datos para esta version del proyecto.
 
 ## Swagger / OpenAPI
 
