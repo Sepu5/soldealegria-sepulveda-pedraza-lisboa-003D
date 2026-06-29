@@ -172,7 +172,7 @@ La siguiente asignacion esta basada en el historial Git del repositorio. No nece
 
 | Integrante / usuario Git | Commits identificados | Aportes principales |
 |---|---:|---|
-| Franco Sepulveda / `Sepu5` | 34 commits aproximados, contando identidad institucional y noreply | README, documentacion, primeros servicios, gateway, validaciones, normalizacion de varios servicios, integracion final, JWT en gateway, pruebas y ajustes de base de datos. |
+| Franco Sepulveda / `Sepu5` | 34 commits | README, documentacion, primeros servicios, gateway, validaciones, normalizacion de varios servicios, integracion final, JWT en gateway, pruebas y ajustes de base de datos. |
 | Brandon Lisboa / `BrandonLisboa` | 10 commits | Scripts de base de datos, conexion de microservicios con gateway, CRUD de agenda, normalizacion de auth/cotizacion/inventario y ajustes de rutas/error response. |
 | Camilo Pedraza / `agonia` | 5 commits | Estructura inicial de microservicios, creacion de servicios restantes, normalizacion de evento/agenda/pdf con Swagger, validaciones y excepciones. |
 
