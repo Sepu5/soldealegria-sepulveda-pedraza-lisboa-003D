@@ -69,6 +69,37 @@ class PersonalServiceTest {
     }
 
     @Test
+    @DisplayName("Deberia devolver un personal cuando el email existe")
+    void obtenerPorEmailExistenteTest() {
+        Personal personal = new Personal();
+        personal.setIdPersonal(1L);
+        personal.setEmail("trabajador@soldealegria.cl");
+
+        when(personalRepository.findByEmail("trabajador@soldealegria.cl")).thenReturn(Optional.of(personal));
+
+        Personal resultado = personalService.obtenerPorEmail("trabajador@soldealegria.cl");
+
+        assertNotNull(resultado);
+        assertEquals(1L, resultado.getIdPersonal());
+        verify(personalRepository, times(1)).findByEmail("trabajador@soldealegria.cl");
+    }
+
+    @Test
+    @DisplayName("Deberia validar que el personal pertenece al email autenticado")
+    void obtenerPorIdYEmailTest() {
+        Personal personal = new Personal();
+        personal.setIdPersonal(1L);
+        personal.setEmail("trabajador@soldealegria.cl");
+
+        when(personalRepository.findByEmail("trabajador@soldealegria.cl")).thenReturn(Optional.of(personal));
+
+        Personal resultado = personalService.obtenerPorIdYEmail(1L, "trabajador@soldealegria.cl");
+
+        assertEquals(1L, resultado.getIdPersonal());
+        verify(personalRepository, times(1)).findByEmail("trabajador@soldealegria.cl");
+    }
+
+    @Test
     @DisplayName("Deberia lanzar excepcion cuando el personal no existe")
     void obtenerPorIdNoExistenteTest() {
         when(personalRepository.findById(99L)).thenReturn(Optional.empty());

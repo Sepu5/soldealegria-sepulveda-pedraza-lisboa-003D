@@ -50,7 +50,7 @@ public class Usuario {
     @PreUpdate
     public void applyDefaults() {
         if (rol == null || rol.isBlank()) {
-            rol = "USUARIO";
+            rol = "CLIENTE";
         }
     }
 }

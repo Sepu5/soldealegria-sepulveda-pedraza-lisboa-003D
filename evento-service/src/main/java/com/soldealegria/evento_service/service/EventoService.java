@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
+import com.soldealegria.evento_service.dto.ClienteResumen;
 import com.soldealegria.evento_service.model.Evento;
 import com.soldealegria.evento_service.repository.EventoRepository;
 
@@ -35,6 +36,12 @@ public class EventoService {
         return eventoRepository.findAll();
     }
 
+    public List<Evento> listarPorCorreoCliente(String correo) {
+        Long idCliente = obtenerIdClientePorCorreo(correo);
+        logger.info("Listando eventos del cliente {}.", idCliente);
+        return eventoRepository.findByIdCliente(idCliente);
+    }
+
     public Evento obtenerPorId(Long id) {
         logger.info("Buscando evento con id {}.", id);
         return eventoRepository.findById(id)
@@ -45,11 +52,29 @@ public class EventoService {
                 });
     }
 
+    public Evento obtenerPorIdYCorreoCliente(Long id, String correo) {
+        Evento evento = obtenerPorId(id);
+        Long idCliente = obtenerIdClientePorCorreo(correo);
+
+        if (!evento.getIdCliente().equals(idCliente)) {
+            logger.warn("El evento {} no pertenece al cliente {}.", id, idCliente);
+            throw new RuntimeException("Evento con id " + id + " no fue encontrado.");
+        }
+
+        return evento;
+    }
+
     public Evento guardar(Evento evento) {
         validarClienteExistente(evento.getIdCliente());
         validarPackExistente(evento.getIdPack());
         logger.info("Creando evento para cliente {}.", evento.getIdCliente());
         return eventoRepository.save(evento);
+    }
+
+    public Evento guardarParaCliente(Evento evento, String correo) {
+        Long idCliente = obtenerIdClientePorCorreo(correo);
+        evento.setIdCliente(idCliente);
+        return guardar(evento);
     }
 
     public Evento actualizar(Long id, Evento eventoActualizado) {
@@ -115,6 +140,54 @@ public class EventoService {
             logger.error(
                     "cliente-service no esta disponible para validar el cliente {}.",
                     idCliente,
+                    exception);
+
+            throw new RuntimeException(
+                    "cliente-service no esta disponible para validar clientes.");
+        }
+    }
+
+    private Long obtenerIdClientePorCorreo(String correo) {
+        logger.info("Buscando cliente asociado al correo {} en cliente-service.", correo);
+
+        try {
+            ClienteResumen cliente = webClientBuilder
+                    .baseUrl(clienteServiceBaseUrl)
+                    .build()
+                    .get()
+                    .uri("/api/v1/clientes/correo/{email}", correo)
+                    .retrieve()
+                    .bodyToMono(ClienteResumen.class)
+                    .block();
+
+            if (cliente == null || cliente.getIdCliente() == null) {
+                throw new RuntimeException("Cliente asociado al correo no fue encontrado.");
+            }
+
+            return cliente.getIdCliente();
+
+        } catch (WebClientResponseException.NotFound exception) {
+
+            logger.warn("No existe cliente asociado al correo {}.", correo);
+
+            throw new RuntimeException(
+                    "No existe un cliente asociado al correo autenticado.");
+
+        } catch (WebClientResponseException exception) {
+
+            logger.error(
+                    "Error al buscar cliente por correo {}. Status {}.",
+                    correo,
+                    exception.getStatusCode());
+
+            throw new RuntimeException(
+                    "No fue posible validar el cliente autenticado en cliente-service.");
+
+        } catch (Exception exception) {
+
+            logger.error(
+                    "cliente-service no esta disponible para buscar el correo {}.",
+                    correo,
                     exception);
 
             throw new RuntimeException(

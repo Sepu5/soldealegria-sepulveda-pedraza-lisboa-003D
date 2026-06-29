@@ -38,15 +38,21 @@ public class EventoController {
             summary = "Listar eventos",
             description = "Devuelve la lista de todos los eventos")
     @GetMapping
-    public CollectionModel<EntityModel<Evento>> listar() {
-        List<EntityModel<Evento>> eventos = eventoService.listar().stream()
+    public CollectionModel<EntityModel<Evento>> listar(
+            @RequestHeader(value = "X-User-Rol", required = false) String rol,
+            @RequestHeader(value = "X-User-Correo", required = false) String correo) {
+        List<Evento> eventosBase = esCliente(rol)
+                ? eventoService.listarPorCorreoCliente(correoObligatorio(correo))
+                : eventoService.listar();
+
+        List<EntityModel<Evento>> eventos = eventosBase.stream()
                 .map(evento -> EntityModel.of(evento,
-                        linkTo(methodOn(EventoController.class).obtenerPorId(evento.getIdEvento())).withSelfRel(),
-                        linkTo(methodOn(EventoController.class).listar()).withRel("eventos")))
+                        linkTo(methodOn(EventoController.class).obtenerPorId(evento.getIdEvento(), null, null)).withSelfRel(),
+                        linkTo(methodOn(EventoController.class).listar(null, null)).withRel("eventos")))
                 .collect(Collectors.toList());
 
         return CollectionModel.of(eventos,
-                linkTo(methodOn(EventoController.class).listar()).withSelfRel());
+                linkTo(methodOn(EventoController.class).listar(null, null)).withSelfRel());
     }
 
     @Operation(
@@ -62,12 +68,17 @@ public class EventoController {
                                     implementation = ErrorResponse.class)))
     })
     @GetMapping("/{id}")
-    public EntityModel<Evento> obtenerPorId(@PathVariable Long id) {
-        Evento evento = eventoService.obtenerPorId(id);
+    public EntityModel<Evento> obtenerPorId(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-User-Rol", required = false) String rol,
+            @RequestHeader(value = "X-User-Correo", required = false) String correo) {
+        Evento evento = esCliente(rol)
+                ? eventoService.obtenerPorIdYCorreoCliente(id, correoObligatorio(correo))
+                : eventoService.obtenerPorId(id);
 
         return EntityModel.of(evento,
-                linkTo(methodOn(EventoController.class).obtenerPorId(id)).withSelfRel(),
-                linkTo(methodOn(EventoController.class).listar()).withRel("todos-los-eventos"),
+                linkTo(methodOn(EventoController.class).obtenerPorId(id, null, null)).withSelfRel(),
+                linkTo(methodOn(EventoController.class).listar(null, null)).withRel("todos-los-eventos"),
                 linkTo(methodOn(EventoController.class).actualizar(id, evento)).withRel("actualizar"),
                 linkTo(methodOn(EventoController.class).eliminar(id)).withRel("eliminar"));
     }
@@ -76,11 +87,16 @@ public class EventoController {
             summary = "Crear evento",
             description = "Registra un nuevo evento")
     @PostMapping
-    public ResponseEntity<EntityModel<Evento>> guardar(@Valid @RequestBody Evento evento) {
-        Evento nuevoEvento = eventoService.guardar(evento);
+    public ResponseEntity<EntityModel<Evento>> guardar(
+            @Valid @RequestBody Evento evento,
+            @RequestHeader(value = "X-User-Rol", required = false) String rol,
+            @RequestHeader(value = "X-User-Correo", required = false) String correo) {
+        Evento nuevoEvento = esCliente(rol)
+                ? eventoService.guardarParaCliente(evento, correoObligatorio(correo))
+                : eventoService.guardar(evento);
 
         EntityModel<Evento> recurso = EntityModel.of(nuevoEvento,
-                linkTo(methodOn(EventoController.class).obtenerPorId(nuevoEvento.getIdEvento())).withSelfRel());
+                linkTo(methodOn(EventoController.class).obtenerPorId(nuevoEvento.getIdEvento(), null, null)).withSelfRel());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(recurso);
     }
@@ -96,7 +112,7 @@ public class EventoController {
         Evento actualizado = eventoService.actualizar(id, evento);
 
         EntityModel<Evento> recurso = EntityModel.of(actualizado,
-                linkTo(methodOn(EventoController.class).obtenerPorId(id)).withSelfRel());
+                linkTo(methodOn(EventoController.class).obtenerPorId(id, null, null)).withSelfRel());
 
         return ResponseEntity.ok(recurso);
     }
@@ -109,5 +125,16 @@ public class EventoController {
 
         eventoService.eliminar(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean esCliente(String rol) {
+        return rol != null && rol.equalsIgnoreCase("CLIENTE");
+    }
+
+    private String correoObligatorio(String correo) {
+        if (correo == null || correo.isBlank()) {
+            throw new RuntimeException("Correo autenticado no disponible.");
+        }
+        return correo;
     }
 }

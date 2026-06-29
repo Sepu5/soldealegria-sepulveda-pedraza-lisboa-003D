@@ -59,11 +59,33 @@ public class AsignacionPersonalService {
         return asignacionRepository.findAll();
     }
 
+    public List<AsignacionPersonal> listarPorCorreoPersonal(String correo) {
+        Personal personal = obtenerPersonalPorCorreo(correo);
+        logger.info("Listando asignaciones del personal {}.", personal.getIdPersonal());
+        return asignacionRepository.findByPersonal_IdPersonal(personal.getIdPersonal()).stream()
+                .map(this::enriquecerConEvento)
+                .toList();
+    }
+
     public AsignacionPersonal obtenerCompleta(Long id) {
         logger.info("Buscando asignacion con id {}.", id);
         AsignacionPersonal asignacion = asignacionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Asignacion con id " + id + " no fue encontrada."));
         return enriquecerConEvento(asignacion);
+    }
+
+    public AsignacionPersonal obtenerCompletaPorCorreo(Long id, String correo) {
+        Personal personal = obtenerPersonalPorCorreo(correo);
+        logger.info("Buscando asignacion {} del personal {}.", id, personal.getIdPersonal());
+        AsignacionPersonal asignacion = asignacionRepository
+                .findByIdAsignacionAndPersonal_IdPersonal(id, personal.getIdPersonal())
+                .orElseThrow(() -> new RuntimeException("Asignacion con id " + id + " no fue encontrada."));
+        return enriquecerConEvento(asignacion);
+    }
+
+    private Personal obtenerPersonalPorCorreo(String correo) {
+        return personalRepository.findByEmail(correo)
+                .orElseThrow(() -> new RuntimeException("Personal con email " + correo + " no fue encontrado."));
     }
 
     // Trae los datos del evento en vivo; si evento-service no responde, no rompe el flujo

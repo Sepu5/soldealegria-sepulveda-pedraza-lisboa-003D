@@ -42,7 +42,7 @@ class AuthServiceTest {
     private AuthService authService;
 
     @Test
-    @DisplayName("Deberia registrar un usuario nuevo con password encriptada")
+    @DisplayName("Deberia registrar un usuario nuevo como CLIENTE con password encriptada")
     void registrarUsuarioNuevoTest() {
         Usuario usuario = crearUsuarioBase();
 
@@ -59,6 +59,7 @@ class AuthServiceTest {
         assertNotNull(resultado);
         assertEquals(1L, resultado.getIdUsuario());
         assertEquals("password-encriptada", resultado.getPassword());
+        assertEquals("CLIENTE", resultado.getRol());
         verify(passwordEncoder, times(1)).encode("clave123");
         verify(usuarioRepository, times(1)).save(usuario);
     }

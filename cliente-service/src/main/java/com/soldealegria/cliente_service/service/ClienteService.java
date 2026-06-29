@@ -34,6 +34,24 @@ public class ClienteService {
                 });
     }
 
+    public Cliente obtenerPorEmail(String email) {
+        logger.info("Buscando cliente con email {}.", email);
+        return clienteRepository.findByEmail(email)
+                .orElseThrow(() -> {
+                    logger.warn("Cliente con email {} no fue encontrado.", email);
+                    return new RuntimeException("Cliente con email " + email + " no fue encontrado.");
+                });
+    }
+
+    public Cliente obtenerPorIdYEmail(Long id, String email) {
+        Cliente cliente = obtenerPorEmail(email);
+        if (!cliente.getIdCliente().equals(id)) {
+            logger.warn("El cliente {} no pertenece al email {}.", id, email);
+            throw new RuntimeException("Cliente con id " + id + " no fue encontrado.");
+        }
+        return cliente;
+    }
+
     @Transactional
     public Cliente guardar(Cliente cliente) {
         logger.info("Creando cliente con email {}.", cliente.getEmail());

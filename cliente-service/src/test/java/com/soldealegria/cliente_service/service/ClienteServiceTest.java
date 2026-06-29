@@ -72,6 +72,37 @@ class ClienteServiceTest {
     }
 
     @Test
+    @DisplayName("Deberia devolver un cliente cuando el email existe")
+    void obtenerPorEmailExistenteTest() {
+        Cliente cliente = new Cliente();
+        cliente.setIdCliente(1L);
+        cliente.setEmail("cliente@soldealegria.cl");
+
+        when(clienteRepository.findByEmail("cliente@soldealegria.cl")).thenReturn(Optional.of(cliente));
+
+        Cliente resultado = clienteService.obtenerPorEmail("cliente@soldealegria.cl");
+
+        assertNotNull(resultado);
+        assertEquals(1L, resultado.getIdCliente());
+        verify(clienteRepository, times(1)).findByEmail("cliente@soldealegria.cl");
+    }
+
+    @Test
+    @DisplayName("Deberia validar que el cliente pertenece al email autenticado")
+    void obtenerPorIdYEmailTest() {
+        Cliente cliente = new Cliente();
+        cliente.setIdCliente(1L);
+        cliente.setEmail("cliente@soldealegria.cl");
+
+        when(clienteRepository.findByEmail("cliente@soldealegria.cl")).thenReturn(Optional.of(cliente));
+
+        Cliente resultado = clienteService.obtenerPorIdYEmail(1L, "cliente@soldealegria.cl");
+
+        assertEquals(1L, resultado.getIdCliente());
+        verify(clienteRepository, times(1)).findByEmail("cliente@soldealegria.cl");
+    }
+
+    @Test
     @DisplayName("Deberia lanzar excepcion cuando el cliente no existe")
     void obtenerPorIdNoExistenteTest() {
         when(clienteRepository.findById(99L)).thenReturn(Optional.empty());

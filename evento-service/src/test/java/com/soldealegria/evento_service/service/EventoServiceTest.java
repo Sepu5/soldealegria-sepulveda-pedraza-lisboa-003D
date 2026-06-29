@@ -30,6 +30,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientResponseException;
 
+import com.soldealegria.evento_service.dto.ClienteResumen;
 import com.soldealegria.evento_service.model.Evento;
 import com.soldealegria.evento_service.repository.EventoRepository;
 
@@ -79,6 +80,18 @@ class EventoServiceTest {
     }
 
     @Test
+    @DisplayName("Deberia listar solo los eventos del cliente autenticado")
+    void listarEventosPorCorreoClienteTest() {
+        mockClientePorCorreo(5L);
+        when(eventoRepository.findByIdCliente(5L)).thenReturn(List.of(crearEventoBase()));
+
+        List<Evento> resultado = eventoService.listarPorCorreoCliente("cliente@soldealegria.cl");
+
+        assertEquals(1, resultado.size());
+        verify(eventoRepository, times(1)).findByIdCliente(5L);
+    }
+
+    @Test
     @DisplayName("Deberia devolver un evento cuando el id existe")
     void obtenerPorIdExistenteTest() {
         Evento evento = crearEventoBase();
@@ -89,6 +102,22 @@ class EventoServiceTest {
         Evento resultado = eventoService.obtenerPorId(1L);
 
         assertNotNull(resultado);
+        assertEquals(1L, resultado.getIdEvento());
+        verify(eventoRepository, times(1)).findById(1L);
+    }
+
+    @Test
+    @DisplayName("Deberia devolver un evento solo si pertenece al cliente autenticado")
+    void obtenerPorIdYCorreoClienteTest() {
+        Evento evento = crearEventoBase();
+        evento.setIdEvento(1L);
+        evento.setIdCliente(5L);
+
+        when(eventoRepository.findById(1L)).thenReturn(Optional.of(evento));
+        mockClientePorCorreo(5L);
+
+        Evento resultado = eventoService.obtenerPorIdYCorreoCliente(1L, "cliente@soldealegria.cl");
+
         assertEquals(1L, resultado.getIdEvento());
         verify(eventoRepository, times(1)).findById(1L);
     }
@@ -119,6 +148,22 @@ class EventoServiceTest {
 
         assertNotNull(resultado);
         assertEquals(1L, resultado.getIdEvento());
+        verify(eventoRepository, times(1)).save(evento);
+    }
+
+    @Test
+    @DisplayName("Deberia guardar un evento usando el cliente asociado al correo autenticado")
+    void guardarEventoParaClienteTest() {
+        Evento evento = crearEventoBase();
+        evento.setIdCliente(99L);
+        mockClientePorCorreo(5L);
+        when(responseSpec.toBodilessEntity()).thenReturn(Mono.just(ResponseEntity.ok().build()));
+
+        when(eventoRepository.save(any(Evento.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        Evento resultado = eventoService.guardarParaCliente(evento, "cliente@soldealegria.cl");
+
+        assertEquals(5L, resultado.getIdCliente());
         verify(eventoRepository, times(1)).save(evento);
     }
 
@@ -193,6 +238,17 @@ class EventoServiceTest {
         when(requestHeadersUriSpec.uri(anyString(), any(Object.class))).thenReturn(requestHeadersSpec);
         when(requestHeadersSpec.retrieve()).thenReturn(responseSpec);
         when(responseSpec.toBodilessEntity()).thenReturn(Mono.just(response));
+    }
+
+    private void mockClientePorCorreo(Long idCliente) {
+        ClienteResumen cliente = new ClienteResumen(idCliente, "cliente@soldealegria.cl");
+
+        when(webClientBuilder.baseUrl(anyString())).thenReturn(webClientBuilder);
+        when(webClientBuilder.build()).thenReturn(webClient);
+        when(webClient.get()).thenReturn(requestHeadersUriSpec);
+        when(requestHeadersUriSpec.uri(anyString(), any(Object.class))).thenReturn(requestHeadersSpec);
+        when(requestHeadersSpec.retrieve()).thenReturn(responseSpec);
+        when(responseSpec.bodyToMono(ClienteResumen.class)).thenReturn(Mono.just(cliente));
     }
 
     // Simula la cadena de WebClient devolviendo un 404 (el recurso no existe)

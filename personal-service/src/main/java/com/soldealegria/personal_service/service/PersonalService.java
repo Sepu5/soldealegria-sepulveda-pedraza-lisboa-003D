@@ -34,6 +34,24 @@ public class PersonalService {
                 });
     }
 
+    public Personal obtenerPorEmail(String email) {
+        logger.info("Buscando personal con email {}.", email);
+        return personalRepository.findByEmail(email)
+                .orElseThrow(() -> {
+                    logger.warn("Personal con email {} no fue encontrado.", email);
+                    return new RuntimeException("Personal con email " + email + " no fue encontrado.");
+                });
+    }
+
+    public Personal obtenerPorIdYEmail(Long id, String email) {
+        Personal personal = obtenerPorEmail(email);
+        if (!personal.getIdPersonal().equals(id)) {
+            logger.warn("El personal {} no pertenece al email {}.", id, email);
+            throw new RuntimeException("Personal con id " + id + " no fue encontrado.");
+        }
+        return personal;
+    }
+
     @Transactional
     public Personal guardar(Personal personal) {
         logger.info("Creando personal con email {}.", personal.getEmail());

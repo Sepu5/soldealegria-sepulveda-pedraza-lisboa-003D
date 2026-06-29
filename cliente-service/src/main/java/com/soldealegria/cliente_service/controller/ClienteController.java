@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -44,15 +45,21 @@ public class ClienteController {
 
     @Operation(summary = "Listar clientes", description = "Devuelve la lista de todos los clientes")
     @GetMapping
-    public CollectionModel<EntityModel<Cliente>> listar() {
-        List<EntityModel<Cliente>> clientes = clienteService.listar().stream()
+    public CollectionModel<EntityModel<Cliente>> listar(
+            @RequestHeader(value = "X-User-Rol", required = false) String rol,
+            @RequestHeader(value = "X-User-Correo", required = false) String correo) {
+        List<Cliente> clientesBase = esCliente(rol)
+                ? List.of(clienteService.obtenerPorEmail(correoObligatorio(correo)))
+                : clienteService.listar();
+
+        List<EntityModel<Cliente>> clientes = clientesBase.stream()
                 .map(cliente -> EntityModel.of(cliente,
-                        linkTo(methodOn(ClienteController.class).obtener(cliente.getIdCliente())).withSelfRel(),
-                        linkTo(methodOn(ClienteController.class).listar()).withRel("clientes")))
+                        linkTo(methodOn(ClienteController.class).obtener(cliente.getIdCliente(), null, null)).withSelfRel(),
+                        linkTo(methodOn(ClienteController.class).listar(null, null)).withRel("clientes")))
                 .collect(Collectors.toList());
 
         return CollectionModel.of(clientes,
-                linkTo(methodOn(ClienteController.class).listar()).withSelfRel());
+                linkTo(methodOn(ClienteController.class).listar(null, null)).withSelfRel());
     }
 
     @Operation(summary = "Buscar cliente por id", description = "Devuelve un cliente según su id")
@@ -62,23 +69,52 @@ public class ClienteController {
                      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @GetMapping("/{id}")
-    public EntityModel<Cliente> obtener(@NonNull @PathVariable Long id) {
-        Cliente cliente = clienteService.obtenerPorId(id);
+    public EntityModel<Cliente> obtener(
+            @NonNull @PathVariable Long id,
+            @RequestHeader(value = "X-User-Rol", required = false) String rol,
+            @RequestHeader(value = "X-User-Correo", required = false) String correo) {
+        Cliente cliente = esCliente(rol)
+                ? clienteService.obtenerPorIdYEmail(id, correoObligatorio(correo))
+                : clienteService.obtenerPorId(id);
 
         return EntityModel.of(cliente,
-                linkTo(methodOn(ClienteController.class).obtener(id)).withSelfRel(),
-                linkTo(methodOn(ClienteController.class).listar()).withRel("todos-los-clientes"),
-                linkTo(methodOn(ClienteController.class).actualizar(id, cliente)).withRel("actualizar"),
+                linkTo(methodOn(ClienteController.class).obtener(id, null, null)).withSelfRel(),
+                linkTo(methodOn(ClienteController.class).listar(null, null)).withRel("todos-los-clientes"),
+                linkTo(methodOn(ClienteController.class).actualizar(id, cliente, null, null)).withRel("actualizar"),
                 linkTo(methodOn(ClienteController.class).eliminar(id)).withRel("eliminar"));
+    }
+
+    @Operation(summary = "Buscar cliente por email", description = "Devuelve un cliente segun su email")
+    @GetMapping("/correo/{email}")
+    public EntityModel<Cliente> obtenerPorEmail(
+            @NonNull @PathVariable String email,
+            @RequestHeader(value = "X-User-Rol", required = false) String rol,
+            @RequestHeader(value = "X-User-Correo", required = false) String correo) {
+        if (esCliente(rol) && !email.equalsIgnoreCase(correoObligatorio(correo))) {
+            throw new RuntimeException("Cliente con email " + email + " no fue encontrado.");
+        }
+
+        Cliente cliente = clienteService.obtenerPorEmail(email);
+
+        return EntityModel.of(cliente,
+                linkTo(methodOn(ClienteController.class).obtenerPorEmail(email, null, null)).withSelfRel(),
+                linkTo(methodOn(ClienteController.class).obtener(cliente.getIdCliente(), null, null)).withRel("cliente"));
     }
 
     @Operation(summary = "Crear cliente", description = "Registra un nuevo cliente")
     @PostMapping
-    public ResponseEntity<EntityModel<Cliente>> crear(@NonNull @Valid @RequestBody Cliente cliente) {
+    public ResponseEntity<EntityModel<Cliente>> crear(
+            @NonNull @Valid @RequestBody Cliente cliente,
+            @RequestHeader(value = "X-User-Rol", required = false) String rol,
+            @RequestHeader(value = "X-User-Correo", required = false) String correo) {
+        if (esCliente(rol)) {
+            cliente.setEmail(correoObligatorio(correo));
+        }
+
         Cliente nuevoCliente = clienteService.guardar(cliente);
 
         EntityModel<Cliente> recurso = EntityModel.of(nuevoCliente,
-                linkTo(methodOn(ClienteController.class).obtener(nuevoCliente.getIdCliente())).withSelfRel());
+                linkTo(methodOn(ClienteController.class).obtener(nuevoCliente.getIdCliente(), null, null)).withSelfRel());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(recurso);
     }
@@ -91,11 +127,18 @@ public class ClienteController {
     })
     @PutMapping("/{id}")
     public ResponseEntity<EntityModel<Cliente>> actualizar(@NonNull @PathVariable Long id,
-                                                           @NonNull @Valid @RequestBody Cliente cliente) {
+                                                           @NonNull @Valid @RequestBody Cliente cliente,
+                                                           @RequestHeader(value = "X-User-Rol", required = false) String rol,
+                                                           @RequestHeader(value = "X-User-Correo", required = false) String correo) {
+        if (esCliente(rol)) {
+            clienteService.obtenerPorIdYEmail(id, correoObligatorio(correo));
+            cliente.setEmail(correo);
+        }
+
         Cliente actualizado = clienteService.actualizar(id, cliente);
 
         EntityModel<Cliente> recurso = EntityModel.of(actualizado,
-                linkTo(methodOn(ClienteController.class).obtener(id)).withSelfRel());
+                linkTo(methodOn(ClienteController.class).obtener(id, null, null)).withSelfRel());
 
         return ResponseEntity.ok(recurso);
     }
@@ -105,5 +148,16 @@ public class ClienteController {
     public ResponseEntity<Void> eliminar(@NonNull @PathVariable Long id) {
         clienteService.eliminar(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean esCliente(String rol) {
+        return rol != null && rol.equalsIgnoreCase("CLIENTE");
+    }
+
+    private String correoObligatorio(String correo) {
+        if (correo == null || correo.isBlank()) {
+            throw new RuntimeException("Correo autenticado no disponible.");
+        }
+        return correo;
     }
 }

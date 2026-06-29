@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -44,15 +45,21 @@ public class PersonalController {
 
     @Operation(summary = "Listar personal", description = "Devuelve la lista de todo el personal")
     @GetMapping
-    public CollectionModel<EntityModel<Personal>> listar() {
-        List<EntityModel<Personal>> personal = personalService.listar().stream()
+    public CollectionModel<EntityModel<Personal>> listar(
+            @RequestHeader(value = "X-User-Rol", required = false) String rol,
+            @RequestHeader(value = "X-User-Correo", required = false) String correo) {
+        List<Personal> personalBase = esTrabajador(rol)
+                ? List.of(personalService.obtenerPorEmail(correoObligatorio(correo)))
+                : personalService.listar();
+
+        List<EntityModel<Personal>> personal = personalBase.stream()
                 .map(p -> EntityModel.of(p,
-                        linkTo(methodOn(PersonalController.class).obtener(p.getIdPersonal())).withSelfRel(),
-                        linkTo(methodOn(PersonalController.class).listar()).withRel("personal")))
+                        linkTo(methodOn(PersonalController.class).obtener(p.getIdPersonal(), null, null)).withSelfRel(),
+                        linkTo(methodOn(PersonalController.class).listar(null, null)).withRel("personal")))
                 .collect(Collectors.toList());
 
         return CollectionModel.of(personal,
-                linkTo(methodOn(PersonalController.class).listar()).withSelfRel());
+                linkTo(methodOn(PersonalController.class).listar(null, null)).withSelfRel());
     }
 
     @Operation(summary = "Buscar personal por id", description = "Devuelve un personal según su id")
@@ -62,12 +69,17 @@ public class PersonalController {
                      content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     })
     @GetMapping("/{id}")
-    public EntityModel<Personal> obtener(@NonNull @PathVariable Long id) {
-        Personal personal = personalService.obtenerPorId(id);
+    public EntityModel<Personal> obtener(
+            @NonNull @PathVariable Long id,
+            @RequestHeader(value = "X-User-Rol", required = false) String rol,
+            @RequestHeader(value = "X-User-Correo", required = false) String correo) {
+        Personal personal = esTrabajador(rol)
+                ? personalService.obtenerPorIdYEmail(id, correoObligatorio(correo))
+                : personalService.obtenerPorId(id);
 
         return EntityModel.of(personal,
-                linkTo(methodOn(PersonalController.class).obtener(id)).withSelfRel(),
-                linkTo(methodOn(PersonalController.class).listar()).withRel("todo-el-personal"),
+                linkTo(methodOn(PersonalController.class).obtener(id, null, null)).withSelfRel(),
+                linkTo(methodOn(PersonalController.class).listar(null, null)).withRel("todo-el-personal"),
                 linkTo(methodOn(PersonalController.class).actualizar(id, personal)).withRel("actualizar"),
                 linkTo(methodOn(PersonalController.class).eliminar(id)).withRel("eliminar"));
     }
@@ -78,7 +90,7 @@ public class PersonalController {
         Personal nuevoPersonal = personalService.guardar(personal);
 
         EntityModel<Personal> recurso = EntityModel.of(nuevoPersonal,
-                linkTo(methodOn(PersonalController.class).obtener(nuevoPersonal.getIdPersonal())).withSelfRel());
+                linkTo(methodOn(PersonalController.class).obtener(nuevoPersonal.getIdPersonal(), null, null)).withSelfRel());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(recurso);
     }
@@ -95,7 +107,7 @@ public class PersonalController {
         Personal actualizado = personalService.actualizar(id, personal);
 
         EntityModel<Personal> recurso = EntityModel.of(actualizado,
-                linkTo(methodOn(PersonalController.class).obtener(id)).withSelfRel());
+                linkTo(methodOn(PersonalController.class).obtener(id, null, null)).withSelfRel());
 
         return ResponseEntity.ok(recurso);
     }
@@ -105,5 +117,16 @@ public class PersonalController {
     public ResponseEntity<Void> eliminar(@NonNull @PathVariable Long id) {
         personalService.eliminar(id);
         return ResponseEntity.noContent().build();
+    }
+
+    private boolean esTrabajador(String rol) {
+        return rol != null && rol.equalsIgnoreCase("TRABAJADOR");
+    }
+
+    private String correoObligatorio(String correo) {
+        if (correo == null || correo.isBlank()) {
+            throw new RuntimeException("Correo autenticado no disponible.");
+        }
+        return correo;
     }
 }

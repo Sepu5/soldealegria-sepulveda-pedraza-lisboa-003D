@@ -32,6 +32,7 @@ public class AuthService {
                     "Ya existe un usuario registrado con ese correo.");
         }
 
+        usuario.setRol("CLIENTE");
         usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         return usuarioRepository.save(usuario);
     }

@@ -177,8 +177,8 @@ INSERT INTO auth_db.usuario
 (id_usuario, nombre, correo, password, rol)
 VALUES
 (1, 'Administrador', 'admin@soldealegria.cl', '$2a$10$ceLdx5tADfy3hoXl3b1FaO7wml8dKy4ByWq.76NsdVyjzMZzgZxL6', 'ADMIN'),
-(2, 'Vendedor Demo', 'vendedor@soldealegria.cl', '$2a$10$uqalOHplBmN4xXJ34tGxt.7.6IN9CAe93NLOcEB00aqSU66uGdDs.', 'VENDEDOR'),
-(3, 'Cliente Demo', 'cliente@soldealegria.cl', '$2a$10$XcTIoXtHJ8Xu.Lsxlo9RleWovPyGWNHO8XDbk4qbymnHEX8410UTW', 'CLIENTE')
+(2, 'Trabajador Demo', 'pedro@test.com', '$2a$10$ceLdx5tADfy3hoXl3b1FaO7wml8dKy4ByWq.76NsdVyjzMZzgZxL6', 'TRABAJADOR'),
+(3, 'Cliente Demo', 'juan@test.com', '$2a$10$ceLdx5tADfy3hoXl3b1FaO7wml8dKy4ByWq.76NsdVyjzMZzgZxL6', 'CLIENTE')
 ON DUPLICATE KEY UPDATE
 nombre = VALUES(nombre),
 correo = VALUES(correo),

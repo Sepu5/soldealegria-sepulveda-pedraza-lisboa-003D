@@ -7,6 +7,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
@@ -20,6 +21,7 @@ import org.springframework.web.reactive.function.client.WebClient;
 
 import com.soldealegria.personal_service.dto.EventoDTO;
 import com.soldealegria.personal_service.model.AsignacionPersonal;
+import com.soldealegria.personal_service.model.Personal;
 import com.soldealegria.personal_service.repository.AsignacionPersonalRepository;
 import com.soldealegria.personal_service.repository.PersonalRepository;
 
@@ -39,6 +41,48 @@ class AsignacionPersonalServiceTest {
 
     @InjectMocks
     private AsignacionPersonalService asignacionService;
+
+    @Test
+    @DisplayName("Deberia listar solo asignaciones del personal autenticado")
+    void listarPorCorreoPersonalTest() {
+        Personal personal = new Personal();
+        personal.setIdPersonal(3L);
+        personal.setEmail("trabajador@soldealegria.cl");
+
+        AsignacionPersonal asignacion = new AsignacionPersonal();
+        asignacion.setIdAsignacion(1L);
+        asignacion.setPersonal(personal);
+
+        when(personalRepository.findByEmail("trabajador@soldealegria.cl")).thenReturn(Optional.of(personal));
+        when(asignacionRepository.findByPersonal_IdPersonal(3L)).thenReturn(List.of(asignacion));
+
+        List<AsignacionPersonal> resultado = asignacionService.listarPorCorreoPersonal("trabajador@soldealegria.cl");
+
+        assertEquals(1, resultado.size());
+        verify(personalRepository, times(1)).findByEmail("trabajador@soldealegria.cl");
+        verify(asignacionRepository, times(1)).findByPersonal_IdPersonal(3L);
+    }
+
+    @Test
+    @DisplayName("Deberia obtener solo una asignacion del personal autenticado")
+    void obtenerCompletaPorCorreoTest() {
+        Personal personal = new Personal();
+        personal.setIdPersonal(3L);
+        personal.setEmail("trabajador@soldealegria.cl");
+
+        AsignacionPersonal asignacion = new AsignacionPersonal();
+        asignacion.setIdAsignacion(1L);
+        asignacion.setPersonal(personal);
+
+        when(personalRepository.findByEmail("trabajador@soldealegria.cl")).thenReturn(Optional.of(personal));
+        when(asignacionRepository.findByIdAsignacionAndPersonal_IdPersonal(1L, 3L)).thenReturn(Optional.of(asignacion));
+
+        AsignacionPersonal resultado = asignacionService.obtenerCompletaPorCorreo(1L, "trabajador@soldealegria.cl");
+
+        assertEquals(1L, resultado.getIdAsignacion());
+        verify(personalRepository, times(1)).findByEmail("trabajador@soldealegria.cl");
+        verify(asignacionRepository, times(1)).findByIdAsignacionAndPersonal_IdPersonal(1L, 3L);
+    }
 
     @Test
     @DisplayName("Deberia traer los datos del evento al obtener una asignacion")
